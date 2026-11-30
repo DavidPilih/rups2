@@ -1,0 +1,13 @@
+Spremembe - nadgradnja Meridiani za srednješolce
+
+- Igro vodi strežnik, rezultati se shranjujejo v bazo
+- Lestvice: tedenska / vse čase, po načinu, težavnosti in razredu
+- Novi načini: Relief, Reke in jezera, Morja in otoki, Regije, Vse kategorije
+- Točkovanje do prave oblike reke, gorstva, morja (Natural Earth)
+- Maturitetni način: brez namigov, 25 s na vprašanje, strožje točke
+- Moje napake: ponavljanje zgrešenih vprašanj z razmikom
+- Profil: statistika, napredek, najšibkejše kategorije
+- Razredi s kodo in razredna lestvica
+- Izziv prijatelju z enakimi vprašanji
+- Besedila za srednješolce, temni način, prilagoditev za telefon
+- Dokumentacija: docs/srednjesolci.md, docs/nadgradnja.md
