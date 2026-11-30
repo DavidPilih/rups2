@@ -1,0 +1,612 @@
+/* Sestavni deli nadgradnje za srednješolce. Pisano najprej za telefon, nato razširjeno za večje zaslone. */
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.muted {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+/* Segmentni gumb: težavnost, obdobje lestvice */
+.segmented {
+  display: inline-flex;
+  padding: 0.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-card);
+}
+
+.segment {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.compact .segment {
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.segment:focus-visible,
+.iconButton:focus-visible,
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.linkButton:focus-visible,
+.codeButton:focus-visible,
+.close:focus-visible,
+.select:focus-visible,
+.input:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.difficulty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.difficultyHint {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+/* Kartice načinov so nižje kot prej, da jih na telefonu vidiš več hkrati */
+.modeCard.modeCard {
+  min-height: 0;
+  padding: 0.9rem 1rem;
+}
+
+.modeCardReview.modeCardReview {
+  border-style: dashed;
+}
+
+.modeTag {
+  margin-bottom: 0.35rem;
+  color: var(--color-primary);
+  font-size: 0.65rem;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.modeTitle {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.modeDescription {
+  margin-top: 0.3rem;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.modeAction {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+/* Odštevalnik v maturitetnem načinu */
+.questionDock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.timer {
+  position: relative;
+  overflow: hidden;
+  height: 2rem;
+  border: var(--border-glass);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-floating);
+}
+
+.timerBar {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  transform-origin: left center;
+  transition: transform 200ms linear;
+}
+
+.timerLow .timerBar {
+  background: color-mix(in srgb, var(--color-danger) 40%, transparent);
+}
+
+.timerText {
+  position: relative;
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--color-text-strong);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.iconButton {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: var(--border-glass);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-floating);
+  color: var(--color-text-strong);
+  cursor: pointer;
+}
+
+.iconButton svg,
+.close svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.select,
+.input {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.select {
+  border-radius: 999px;
+  min-height: 2.25rem;
+}
+
+.selectLabel {
+  display: inline-flex;
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: 2.75rem;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.primaryButton {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.primaryButton:hover {
+  background: var(--color-primary-hover);
+}
+
+.secondaryButton {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+}
+
+.secondaryButton:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.linkButton {
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-strong);
+  font-size: 0.72rem;
+  font-weight: 750;
+  vertical-align: middle;
+}
+
+.badgeSuccess {
+  border-color: color-mix(in srgb, var(--color-success) 50%, transparent);
+  background: color-mix(in srgb, var(--color-success) 15%, var(--color-surface));
+  color: var(--color-success);
+}
+
+/* Dodatki k rezultatu igre */
+.resultExtra {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  justify-items: center;
+}
+
+.resultBadges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.resultBadges .badge {
+  margin-left: 0;
+}
+
+.challengeResults {
+  width: min(100%, 20rem);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: var(--color-card);
+  text-align: left;
+}
+
+.challengeResults ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+
+.challengeResults li span:last-child {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.highlight {
+  color: var(--color-primary);
+  font-weight: 800;
+}
+
+/* Dialogi (profil, izziv) */
+.dialog.dialog {
+  position: relative;
+  width: min(100%, 44rem);
+  padding: 1.75rem 1rem 1.25rem;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-card);
+  color: var(--color-text);
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--color-primary);
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.error {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--color-danger) 14%, var(--color-surface));
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
+/* Gosta, a pregledna statistika: štiri številke v mreži 2 × 2, na širšem zaslonu v vrsti */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: var(--color-card);
+}
+
+.kpi strong {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 850;
+}
+
+.kpi span {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.reviewBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed var(--color-primary);
+  border-radius: 0.8rem;
+}
+
+.section {
+  margin-top: 1.4rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 850;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: 5.5rem;
+  margin-top: 0.6rem;
+}
+
+.chartGuide {
+  stroke: var(--color-border);
+  stroke-dasharray: 1 1;
+  stroke-width: 0.3;
+}
+
+.chartGood {
+  fill: var(--color-success);
+}
+
+.chartMedium {
+  fill: var(--color-warning);
+}
+
+.chartBad {
+  fill: var(--color-danger);
+}
+
+.meters {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr 4.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+}
+
+.meterTrack {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+}
+
+.meterValue {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.meterValue small {
+  color: var(--color-muted);
+}
+
+.table {
+  width: 100%;
+  margin-top: 0.6rem;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.table th,
+.table td {
+  padding: 0.45rem 0.35rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.table th {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.table td:not(:first-child),
+.table th:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.classList {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.classItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+}
+
+.classActions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.codeButton {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+  color: var(--color-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.codeButton strong {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.1em;
+}
+
+.copied {
+  color: var(--color-success);
+  font-weight: 750;
+}
+
+.forms {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.inlineForm {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.inlineForm > div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.inlineForm .input {
+  min-width: 0;
+  flex: 1;
+}
+
+.challenge {
+  padding-top: 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .dialog.dialog {
+    padding: 2.25rem 2rem 1.75rem;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .difficulty {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timerBar {
+    transition: none;
+  }
+}
