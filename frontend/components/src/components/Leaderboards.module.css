@@ -1,0 +1,284 @@
+.leaderboard {
+  width: 100%;
+  max-height: calc(100vh - 1.5rem);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+  box-shadow: 0 1.25rem 3.5rem rgba(20 37 74, 0.22);
+  color: var(--color-text);
+  overscroll-behavior: contain;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.35rem 1.4rem 1rem;
+  background: var(--color-card);
+}
+
+.eyebrow {
+  composes: eyebrow from '../shared.module.css';
+
+  --eyebrow-margin: 0 0 0.35rem;
+  --eyebrow-color: var(--color-muted);
+  --eyebrow-size: 0.64rem;
+  --eyebrow-weight: 800;
+  --eyebrow-spacing: 0.13em;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.subtitle {
+  margin: 0.45rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.weekBadge {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  padding: 0.38rem 0.55rem;
+  border: 1px solid color-mix(in srgb, #d8e6ff var(--tint-mix), var(--color-surface));
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: color-mix(in srgb, #4b67c5 var(--accent-text-mix), #fff);
+  font-size: 0.61rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+}
+
+.scoreNote {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 1.4rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid color-mix(in srgb, #edf0f7 var(--tint-mix), var(--color-surface));
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+  /* Načinov je več, kot jih gre v vrstico, zato se zavihki pomikajo vodoravno */
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 0.75rem 1.4rem 0;
+  background: var(--color-card);
+}
+
+.tab {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem 0.65rem 0 0;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.tab[aria-selected='true'] {
+  border-color: color-mix(in srgb, #b6d2ff var(--tint-mix), var(--color-surface));
+  background: color-mix(in srgb, #eff6ff var(--tint-mix), var(--color-surface));
+  color: color-mix(in srgb, #385eae var(--accent-text-mix), #fff);
+}
+
+.tab:focus-visible {
+  outline: 2px solid #4167b7;
+  outline-offset: 2px;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.scoreIcon {
+  display: grid;
+  width: 1.35rem;
+  height: 1.35rem;
+  place-items: center;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, #fff3cc var(--tint-mix), var(--color-surface));
+  color: color-mix(in srgb, #e4a300 var(--accent-text-mix), #fff);
+  font-size: 0.8rem;
+}
+
+.entries {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.85rem 0.9rem;
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  min-height: 3.15rem;
+  grid-template-columns: 2rem 2.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+}
+
+.entry--top-2,
+.entry:hover {
+  background: var(--color-card);
+}
+
+.entry--top-1 {
+  background: color-mix(in srgb, #fff9e8 var(--tint-mix), var(--color-surface));
+}
+
+.entry--top-3 {
+  background: color-mix(in srgb, #fff4ed var(--tint-mix), var(--color-surface));
+}
+
+.entry--current {
+  border-color: color-mix(in srgb, #b6d2ff var(--tint-mix), var(--color-surface));
+  background: color-mix(in srgb, #eff6ff var(--tint-mix), var(--color-surface));
+}
+
+.rank {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.rank [role="img"] {
+  font-size: 1.15rem;
+}
+
+.avatar {
+  display: grid;
+  width: 2.15rem;
+  height: 2.15rem;
+  place-items: center;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: color-mix(in srgb, #e4e9f4 var(--tint-mix), var(--color-surface));
+  color: color-mix(in srgb, #4559a4 var(--accent-text-mix), #fff);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.playerName {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-size: 0.84rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.youBadge {
+  flex: 0 0 auto;
+  padding: 0.17rem 0.3rem;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, #dceaff var(--tint-mix), var(--color-surface));
+  color: color-mix(in srgb, #4167b7 var(--accent-text-mix), #fff);
+  font-size: 0.52rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+}
+
+.points {
+  color: var(--color-text-strong);
+  font-size: 0.78rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.points span {
+  color: var(--color-muted);
+  font-size: 0.64rem;
+  font-weight: 650;
+}
+
+.emptyState {
+  padding: 1.5rem 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 1.4rem;
+  padding: 0.9rem 0 1.1rem;
+  border-top: 1px solid color-mix(in srgb, #edf0f7 var(--tint-mix), var(--color-surface));
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+.footer strong {
+  color: color-mix(in srgb, #385eae var(--accent-text-mix), #fff);
+}
+
+.footerStar {
+  color: color-mix(in srgb, #f1b728 var(--accent-text-mix), #fff);
+  font-size: 1rem;
+}
+
+@media (max-width: 420px) {
+  .header {
+    padding: 1.15rem 1.1rem 0.9rem;
+  }
+
+  .scoreNote,
+  .footer {
+    margin-right: 1.1rem;
+    margin-left: 1.1rem;
+  }
+
+  .entries {
+    padding-right: 0.65rem;
+    padding-left: 0.65rem;
+  }
+
+  .entry {
+    grid-template-columns: 1.7rem 2rem minmax(0, 1fr) auto;
+    gap: 0.4rem;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.4rem;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-card);
+}
+
+.footer {
+  padding: 0.7rem 1.4rem 1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}

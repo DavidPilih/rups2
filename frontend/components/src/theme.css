@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light;
+  --color-primary: #4568d4;
+  --color-primary-hover: #3455bd;
+  --color-focus: #ffd66b;
+  --color-text: #17213d;
+  --color-muted: #5f6a85;
+  --color-text-strong: #28334f;
+  --color-border: #e4e9f4;
+  --color-surface: #fff;
+  --color-card: #f7f9ff;
+  --color-success: #16845b;
+  --color-warning: #b7791f;
+  --color-danger: #c13d3d;
+  --border-glass: 1px solid rgb(255 255 255 / 80%);
+  --shadow-button: 0 0.75rem 2rem rgb(35 57 125 / 28%);
+  --shadow-floating: 0 0.5rem 1.5rem rgb(20 37 74 / 15%);
+  --shadow-panel: 0 1.5rem 5rem rgb(9 20 48 / 30%);
+  --radius-card: 1rem;
+  /* Koliko svetlih barvnih podlag in temnih barvnih besedil ostane v temnem načinu */
+  --tint-mix: 100%;
+  --accent-text-mix: 100%;
+}
+
+/* Temni način: privzeto po nastavitvi sistema, igralec ga lahko spremeni (data-theme na <html>) */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-primary: #5b7cf0;
+  --color-primary-hover: #7591f5;
+  --color-focus: #ffd66b;
+  --color-text: #e7ebf5;
+  --color-muted: #9ba6c0;
+  --color-text-strong: #d3daea;
+  --color-border: #2b3550;
+  --color-surface: #131a2b;
+  --color-card: #1a2338;
+  --color-success: #3fb985;
+  --color-warning: #e3a43c;
+  --color-danger: #ef6b6b;
+  --border-glass: 1px solid rgb(255 255 255 / 8%);
+  --shadow-button: 0 0.75rem 2rem rgb(0 0 0 / 45%);
+  --shadow-floating: 0 0.5rem 1.5rem rgb(0 0 0 / 45%);
+  --shadow-panel: 0 1.5rem 5rem rgb(0 0 0 / 60%);
+  --tint-mix: 22%;
+  --accent-text-mix: 55%;
+}
