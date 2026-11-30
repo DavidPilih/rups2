@@ -11,3 +11,12 @@ Spremembe - nadgradnja Meridiani za srednješolce
 - Izziv prijatelju z enakimi vprašanji
 - Besedila za srednješolce, temni način, prilagoditev za telefon
 - Dokumentacija: docs/srednjesolci.md, docs/nadgradnja.md
+
+
+Kaj bi še lahko naredili:
+- Načini igre(Dnevni, dvoboj, neskoncno...)
+- Svet namesto Evrope
+- Slike namesto besedila(Geoguesser)
+- ranki
+- analitika
+...
