@@ -47,6 +47,78 @@
   transition: backdrop-filter 300ms ease;
 }
 
+.resultsPage {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.resultsPage .map {
+  height: 100%;
+}
+
+.resultDetails {
+  display: grid;
+  justify-items: center;
+  gap: 2rem;
+  padding: 2rem 1rem;
+}
+
+.resultLeaderboard > div {
+  position: static;
+  width: min(26rem, calc(100vw - 2rem));
+}
+
+.mapReview {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  border-radius: 0.75rem;
+}
+
+.mapLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.mapLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mapLegend span::before {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #1d4ed8;
+  content: '';
+}
+
+.mapLegend span:nth-child(2)::before {
+  background: #147657;
+}
+
+.resultsLink {
+  position: absolute;
+  z-index: 1;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 0.55rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .gameControls {
   display: flex;
   align-items: center;

@@ -34,6 +34,8 @@ export type ResultSummaryProps = {
   maxPointsPerQuestion: number;
   questionResults: QuestionResult[];
   onReplay: () => void;
+  expanded?: boolean;
+  renderAnswerAction?: (index: number) => ReactNode;
   content: ResultSummaryContent;
   stat?: { label: ReactNode; value: ReactNode };
   // Npr. osebni rekord in mesto na lestvici, prikazano pod sporočilom o rezultatu
@@ -51,6 +53,8 @@ const ResultSummary = ({
   maxPointsPerQuestion,
   questionResults,
   onReplay,
+  expanded,
+  renderAnswerAction,
   content,
   stat,
   extra,
@@ -61,7 +65,7 @@ const ResultSummary = ({
   const maximumPoints = totalQuestions * maxPointsPerQuestion;
 
   return (
-    <section className={styles.summary}>
+    <section className={expanded ? `${styles.summary} ${styles.expanded}` : styles.summary}>
       <header className={styles.header}>
         <p className={styles.eyebrow}>{content.heading}</p>
         <h1 className={styles.points}>{points}</h1>
@@ -185,6 +189,8 @@ const ResultSummary = ({
                     )}
                   </>
                 )}
+
+                {renderAnswerAction?.(index)}
 
                 <div className={styles.cardScore}>
                   <strong>{earnedPoints}</strong>
