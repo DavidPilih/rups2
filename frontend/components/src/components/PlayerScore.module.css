@@ -64,6 +64,57 @@
   font-variant-numeric: tabular-nums;
 }
 
+.scoreText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scoreDigits {
+  display: flex;
+}
+
+.digit {
+  display: grid;
+  overflow: clip;
+}
+
+.digit > span {
+  grid-area: 1 / 1;
+}
+
+.digitEntering,
+.digitLeaving {
+  animation: score-roll-in 360ms cubic-bezier(0.25, 0.7, 0.35, 1) both;
+}
+
+.digitLeaving {
+  animation-name: score-roll-out;
+}
+
+@keyframes score-roll-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes score-roll-out {
+  from { transform: translateY(0); }
+  to { transform: translateY(-100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digitEntering {
+    animation: none;
+  }
+
+  .digitLeaving {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .score {
     width: 185px;

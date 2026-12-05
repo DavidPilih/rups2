@@ -362,3 +362,14 @@
     min-height: 10rem;
   }
 }
+
+.expanded {
+  width: min(58rem, 100%);
+  max-height: none;
+  overflow: visible;
+}
+
+.expanded .answers {
+  max-height: none;
+  overflow: visible;
+}

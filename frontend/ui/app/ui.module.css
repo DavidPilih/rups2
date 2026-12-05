@@ -537,6 +537,7 @@
 
 .classActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
 }
@@ -609,4 +610,50 @@
   .timerBar {
     transition: none;
   }
+}
+
+.assignments {
+  display: grid;
+  min-width: 0;
+  flex-basis: 100%;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.assignmentForm {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+}
+
+.assignmentFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.assignmentFields label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.assignmentTopics {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  margin: 0;
+  padding: 0.4rem 0;
+  border: 0;
+}
+
+.assignmentTopics label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.assignments .classItem {
+  background: var(--color-surface);
 }

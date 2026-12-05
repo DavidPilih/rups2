@@ -80,3 +80,25 @@
   background: color-mix(in srgb, #fee2e2 var(--tint-mix), var(--color-surface));
   color: color-mix(in srgb, #991b1b var(--accent-text-mix), #fff);
 }
+
+.reviewPin {
+  display: grid;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  place-items: center;
+  padding: 0 0.25rem;
+  border: 2px solid white;
+  border-radius: 999px;
+  box-shadow: 0 1px 5px #0007;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.reviewGuess {
+  background: #1d4ed8;
+}
+
+.reviewTarget {
+  background: #147657;
+}

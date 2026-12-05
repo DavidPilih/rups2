@@ -29,6 +29,13 @@
       "when": 1796024280606,
       "tag": "0003_srednja_sola",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796466605248,
+      "tag": "0004_class_assignments",
+      "breakpoints": true
     }
   ]
 }

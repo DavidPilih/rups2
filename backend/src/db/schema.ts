@@ -135,6 +135,7 @@ export const quizGames = pgTable(
     difficulty: difficulty("difficulty").notNull().default("standard"),
     // Igra, ki jo je igralec sprejel kot izziv, ima enaka vprašanja kot izvirna
     challengeId: uuid("challenge_id"),
+    assignmentId: uuid("assignment_id").references(() => classAssignments.id, { onDelete: "cascade" }),
     questionIds: integer("question_ids").array().notNull(),
     // Vprašanje, na katero igralec trenutno odgovarja
     position: integer("position").notNull().default(0),
@@ -145,7 +146,10 @@ export const quizGames = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
-  (t) => [index("quiz_games_challenge_idx").on(t.challengeId)],
+  (t) => [
+    index("quiz_games_challenge_idx").on(t.challengeId),
+    uniqueIndex("quiz_games_assignment_user_idx").on(t.assignmentId, t.userId),
+  ],
 );
 
 export const quizAnswers = pgTable(
@@ -240,6 +244,19 @@ export const classMembers = pgTable(
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.classId, t.userId] })],
+);
+
+// Seznam vprašanj je določen ob objavi in je enak za ves razred.
+export const classAssignments = pgTable(
+  "class_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 80 }).notNull(),
+    questionIds: integer("question_ids").array().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("class_assignments_class_idx").on(t.classId, t.createdAt)],
 );
 
 // Izziv prijatelju: povezava na končano igro, ki jo drugi odigra z enakimi vprašanji
