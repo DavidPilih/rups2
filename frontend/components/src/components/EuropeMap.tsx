@@ -109,6 +109,9 @@ const ANSWER_SHAPE_SOURCE = 'answer-shape-source';
 const ANSWER_SHAPE_LAYERS = ['answer-shape-fill', 'answer-shape-line'];
 // Pravilna oblika (reka, gorstvo, morje) je jantarna, da je vidna na svetlem in temnem zemljevidu
 const ANSWER_SHAPE_COLOR = '#f59e0b';
+const REVIEW_SOURCE = 'review-answers';
+const REVIEW_FILL = 'review-answer-fill';
+const REVIEW_LINE = 'review-answer-line';
 
 export type EuropeMapTheme = 'light' | 'dark';
 
@@ -135,6 +138,98 @@ const geometryBounds = (geometry: Geometry): LngLatBounds | null => {
   };
   if ('coordinates' in geometry) visit(geometry.coordinates);
   return bounds.isEmpty() ? null : bounds;
+};
+
+type ReviewLocation = Pick<LngLat, 'lng' | 'lat'>;
+
+export type EuropeMapReviewAnswer = {
+  number: number;
+  name: string;
+  guess: ReviewLocation | null;
+  correctAnswer: ReviewLocation;
+  shape: Geometry | null;
+};
+
+const drawReview = (map: MapGL, answers: readonly EuropeMapReviewAnswer[]) => {
+  const bounds = new LngLatBounds();
+  const features: Feature<Geometry, { shape: boolean }>[] = [];
+  const locations = new Map<string, { position: [number, number]; guesses: string[]; targets: string[] }>();
+
+  const collect = ({ lng, lat }: ReviewLocation, kind: 'guesses' | 'targets', answer: EuropeMapReviewAnswer) => {
+    const key = `${lng.toFixed(5)},${lat.toFixed(5)}`;
+    const entry = locations.get(key) ?? { position: [lng, lat], guesses: [], targets: [] };
+    entry[kind].push(`${answer.number}. ${answer.name}`);
+    locations.set(key, entry);
+    bounds.extend([lng, lat]);
+  };
+
+  for (const answer of answers) {
+    const { guess, correctAnswer, shape } = answer;
+    collect(correctAnswer, 'targets', answer);
+    if (guess) collect(guess, 'guesses', answer);
+
+    if (shape) {
+      features.push({ type: 'Feature', properties: { shape: true }, geometry: shape });
+      const extent = geometryBounds(shape);
+      if (extent) bounds.extend(extent);
+    } else if (guess) {
+      features.push({
+        type: 'Feature',
+        properties: { shape: false },
+        geometry: {
+          type: 'LineString',
+          coordinates: [[guess.lng, guess.lat], [correctAnswer.lng, correctAnswer.lat]],
+        },
+      });
+    }
+  }
+
+  map.addSource(REVIEW_SOURCE, { type: 'geojson', data: { type: 'FeatureCollection', features } });
+  map.addLayer({
+    id: REVIEW_FILL,
+    type: 'fill',
+    source: REVIEW_SOURCE,
+    paint: { 'fill-color': ANSWER_SHAPE_COLOR, 'fill-opacity': 0.3 },
+  });
+  map.addLayer({
+    id: REVIEW_LINE,
+    type: 'line',
+    source: REVIEW_SOURCE,
+    paint: {
+      'line-color': ['case', ['get', 'shape'], ANSWER_SHAPE_COLOR, '#1d4ed8'],
+      'line-width': ['case', ['get', 'shape'], 3, 2],
+      'line-opacity': 0.85,
+    },
+  });
+
+  const markers: Marker[] = [];
+  for (const { position, guesses, targets } of locations.values()) {
+    const shared = guesses.length > 0 && targets.length > 0;
+    const addPin = (labels: string[], isGuess: boolean) => {
+      if (!labels.length) return;
+      const element = document.createElement('span');
+      element.className = `${styles.reviewPin} ${isGuess ? styles.reviewGuess : styles.reviewTarget}`;
+      element.textContent = labels.map((label) => label.split('. ', 1)[0]).join('·');
+      element.title = `${isGuess ? 'Tvoj klik' : 'Pravilna lokacija'} – ${labels.join(', ')}`;
+      element.setAttribute('aria-label', element.title);
+      markers.push(new Marker({ element, offset: [shared ? (isGuess ? -12 : 12) : 0, 0] })
+        .setLngLat(position)
+        .addTo(map));
+    };
+    addPin(targets, false);
+    addPin(guesses, true);
+  }
+
+  if (!bounds.isEmpty()) {
+    map.fitBounds(bounds, { padding: { top: 100, bottom: 76, left: 36, right: 36 }, maxZoom: 6.5, duration: 0 });
+  }
+
+  return () => {
+    markers.forEach((marker) => marker.remove());
+    map.removeLayer(REVIEW_LINE);
+    map.removeLayer(REVIEW_FILL);
+    map.removeSource(REVIEW_SOURCE);
+  };
 };
 
 export interface EuropeMapRefHandle {
@@ -178,6 +273,7 @@ type MapProps = {
   geojson: FeatureCollection<Geometry, GeoJsonProperties>;
 
   onLoaded?: () => void;
+  reviewAnswers?: readonly EuropeMapReviewAnswer[];
   onClick?: (data: EuropeMapClickEvent) => void;
 };
 
@@ -384,7 +480,7 @@ const createMap = (
 };
 
 const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
-  const { display, geojson, theme, onClick, onLoaded, ...rest } = props;
+  const { display, geojson, theme, onClick, onLoaded, reviewAnswers, ...rest } = props;
 
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<MapGL>(null);
@@ -439,6 +535,30 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
       }
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map || !reviewAnswers?.length) return;
+
+    const minZoom = map.getMinZoom();
+    map.setMinZoom(0);
+    map.cooperativeGestures.enable();
+    let removeReview: (() => void) | undefined;
+    const show = () => {
+      map.resize();
+      removeReview = drawReview(map, reviewAnswers);
+    };
+    if (map.getSource('data')) show();
+    else map.once('load', show);
+
+    return () => {
+      if (mapInstance.current !== map) return;
+      map.off('load', show);
+      removeReview?.();
+      map.cooperativeGestures.disable();
+      map.setMinZoom(minZoom);
+    };
+  }, [reviewAnswers]);
 
   useImperativeHandle(
     ref,

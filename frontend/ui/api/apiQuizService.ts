@@ -1,14 +1,16 @@
 import { requestJson } from './api';
 import type {
   Challenge,
-  Difficulty,
+  ClassAssignment,
+  ClassAssignmentResults,
   LeaderboardQuery,
   LeaderboardResult,
   LngLat,
+  NewClassAssignment,
   PlayerStats,
   QuizAnswerFeedback,
   QuizGame,
-  QuizMode,
+  QuizGameRequest,
   QuizSummary,
   SchoolClass,
 } from './types';
@@ -33,9 +35,7 @@ const post = (path: string, body: unknown = {}) =>
     body: JSON.stringify(body),
   });
 
-export const createQuizGame = async (
-  request: { mode: QuizMode; difficulty: Difficulty } | { challengeId: string },
-): Promise<QuizGame> =>
+export const createQuizGame = async (request: QuizGameRequest): Promise<QuizGame> =>
   expect(await post('/quiz/games', request), (data) => typeof data.id === 'string' && Array.isArray(data.questions), 'quiz game');
 
 export const answerQuizQuestion = async (
@@ -96,6 +96,21 @@ export const joinClass = async (code: string): Promise<SchoolClass> =>
 export const leaveClass = async (classId: string): Promise<void> => {
   await requestJson(`/classes/${classId}/membership`, { method: 'DELETE' });
 };
+
+const assignmentsPath = (classId: string) => `/classes/${encodeURIComponent(classId)}/assignments`;
+
+export const getClassAssignments = async (classId: string): Promise<ClassAssignment[]> => {
+  const data = await requestJson(assignmentsPath(classId));
+  if (!Array.isArray(data)) throw new TypeError('Invalid assignments returned by the API');
+  return data;
+};
+
+export const createClassAssignment = async (classId: string, assignment: NewClassAssignment): Promise<ClassAssignment> =>
+  expect(await post(assignmentsPath(classId), assignment), (data) => typeof data.id === 'string', 'assignment');
+
+export const getAssignmentResults = async (classId: string, assignmentId: string): Promise<ClassAssignmentResults> =>
+  expect(await requestJson(`${assignmentsPath(classId)}/${encodeURIComponent(assignmentId)}/results`),
+    (data) => Array.isArray(data.questions) && typeof data.submitted === 'number', 'assignment results');
 
 export const createChallenge = async (gameId: string): Promise<{ id: string }> =>
   expect(await post('/challenges', { gameId }), (data) => typeof data.id === 'string', 'challenge');

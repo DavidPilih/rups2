@@ -5,6 +5,7 @@ import type {
   Difficulty,
   LngLat,
   Question,
+  QuizAnswerFeedback,
   QuizMode,
   QuizSummary,
 } from '@/api/types';
@@ -49,6 +50,7 @@ export type QuestionResult = {
   pointsEarned: number;
   quality: 'good' | 'medium' | 'bad';
   distanceKm?: number;
+  mapAnswer?: Pick<QuizAnswerFeedback, 'correctAnswer' | 'shape'> & { guess: LngLat | null };
 };
 
 export type GameData = {

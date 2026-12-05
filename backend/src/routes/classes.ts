@@ -1,9 +1,10 @@
 import { randomInt } from "node:crypto";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { db } from "../db/index.js";
-import { classes, classMembers } from "../db/schema.js";
+import { classAssignments, classes, classMembers, questions, quizAnswers, quizGames, type Question } from "../db/schema.js";
+import { isQuizMode, QUIZ_MODE_CATEGORIES } from "../gameModes.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Brez znakov, ki se jih da zamenjati (0/O, 1/I/L), ker kodo pogosto prepišejo s table
@@ -113,4 +114,119 @@ classesRouter.delete("/:classId/membership", async (req, res) => {
     await db.delete(classMembers).where(and(eq(classMembers.classId, classId), eq(classMembers.userId, userId)));
   }
   res.json({ classId, deleted: found.ownerId === userId });
+});
+
+const memberClass = async (classId: string, userId: string) => {
+  const [schoolClass] = UUID_PATTERN.test(classId)
+    ? await db.select({ id: classes.id, ownerId: classes.ownerId })
+        .from(classes)
+        .innerJoin(classMembers, and(eq(classMembers.classId, classes.id), eq(classMembers.userId, userId)))
+        .where(eq(classes.id, classId))
+    : [];
+  return schoolClass;
+};
+
+const assignmentTopic = (value: unknown) => isQuizMode(value) && value !== "mix" && value !== "mistakes" ? value : null;
+
+classesRouter.get("/:classId/assignments", async (req, res) => {
+  const userId: string = res.locals.userId;
+  const schoolClass = await memberClass(req.params.classId, userId);
+  if (!schoolClass) {
+    res.status(404).json({ error: "Razred ne obstaja" });
+    return;
+  }
+  const assignments = await db.select({
+    id: classAssignments.id,
+    title: classAssignments.title,
+    questionCount: sql<number>`cardinality(${classAssignments.questionIds})`,
+    completed: sql<boolean>`coalesce(${quizGames.position} = cardinality(${classAssignments.questionIds}), false)`,
+  })
+    .from(classAssignments)
+    .leftJoin(quizGames, and(eq(quizGames.assignmentId, classAssignments.id), eq(quizGames.userId, userId)))
+    .where(eq(classAssignments.classId, schoolClass.id))
+    .orderBy(desc(classAssignments.createdAt));
+  res.json(assignments);
+});
+
+classesRouter.post("/:classId/assignments", async (req, res) => {
+  const userId: string = res.locals.userId;
+  const schoolClass = await memberClass(req.params.classId, userId);
+  if (!schoolClass || schoolClass.ownerId !== userId) {
+    res.status(403).json({ error: "Naloge lahko objavi samo lastnik razreda" });
+    return;
+  }
+
+  const { title, topics, questionCount } = (req.body ?? {}) as Record<string, unknown>;
+  const selected = Array.isArray(topics) ? [...new Set(topics)].map(assignmentTopic) : [];
+  if (typeof title !== "string" || !title.trim() || title.trim().length > MAX_NAME_LENGTH ||
+      typeof questionCount !== "number" || !Number.isInteger(questionCount) || questionCount < 1 || questionCount > 30 ||
+      !selected.length || selected.some((topic) => topic === null) || selected.length > questionCount) {
+    res.status(400).json({ error: "Vnesi naslov, izberi teme in določi od 1 do 30 vprašanj, vsaj eno na temo" });
+    return;
+  }
+
+  const categories: readonly Question["category"][][] = selected.flatMap((topic) => topic ? [[...QUIZ_MODE_CATEGORIES[topic]]] : []);
+  const available = await db.select({ id: questions.id, category: questions.category })
+    .from(questions)
+    .where(inArray(questions.category, categories.flat()))
+    .orderBy(sql`random()`);
+  const pools = categories.map((group) => available.filter(({ category }) => group.includes(category)));
+  if (available.length < questionCount || pools.some((pool) => !pool.length)) {
+    res.status(409).json({ error: "Za izbrane teme ni dovolj vprašanj" });
+    return;
+  }
+
+  const questionIds: number[] = [];
+  for (let round = 0; questionIds.length < questionCount; round++) {
+    for (const pool of pools) {
+      if (pool[round]) questionIds.push(pool[round].id);
+      if (questionIds.length === questionCount) break;
+    }
+  }
+
+  const [assignment] = await db.insert(classAssignments)
+    .values({ classId: schoolClass.id, title: title.trim(), questionIds })
+    .returning({ id: classAssignments.id, title: classAssignments.title });
+  res.status(201).json({ ...assignment, questionCount, completed: false });
+});
+
+classesRouter.get("/:classId/assignments/:assignmentId/results", async (req, res) => {
+  const userId: string = res.locals.userId;
+  const { classId, assignmentId } = req.params;
+  const schoolClass = await memberClass(classId, userId);
+  if (!schoolClass || schoolClass.ownerId !== userId) {
+    res.status(403).json({ error: "Rezultate lahko vidi samo lastnik razreda" });
+    return;
+  }
+  const [assignment] = UUID_PATTERN.test(assignmentId)
+    ? await db.select({ questionIds: classAssignments.questionIds }).from(classAssignments)
+        .where(and(eq(classAssignments.id, assignmentId), eq(classAssignments.classId, classId)))
+    : [];
+  if (!assignment) {
+    res.status(404).json({ error: "Naloga ne obstaja" });
+    return;
+  }
+
+  const submittedGames = db.select({ id: quizGames.id }).from(quizGames)
+    .innerJoin(classMembers, and(eq(classMembers.userId, quizGames.userId), eq(classMembers.classId, classId)))
+    .where(and(eq(quizGames.assignmentId, assignmentId), isNotNull(quizGames.finishedAt),
+      sql`${quizGames.position} = cardinality(${quizGames.questionIds})`));
+  const submittedAnswers = db.select().from(quizAnswers).where(inArray(quizAnswers.gameId, submittedGames)).as("submitted_answers");
+
+  const rows = await db.select({
+    id: questions.id,
+    prompt: questions.prompt,
+    answered: count(submittedAnswers.gameId),
+    correct: sql<number>`count(${submittedAnswers.gameId}) filter (where ${submittedAnswers.correctness} = 'yes')`.mapWith(Number),
+    partial: sql<number>`count(${submittedAnswers.gameId}) filter (where ${submittedAnswers.correctness} = 'partially')`.mapWith(Number),
+  })
+    .from(questions)
+    .leftJoin(submittedAnswers, eq(submittedAnswers.questionId, questions.id))
+    .where(inArray(questions.id, assignment.questionIds))
+    .groupBy(questions.id);
+  res.json({
+    submitted: Math.max(0, ...rows.map(({ answered }) => answered)),
+    questions: rows.sort((a, b) => a.correct - b.correct || a.partial - b.partial ||
+      assignment.questionIds.indexOf(a.id) - assignment.questionIds.indexOf(b.id)),
+  });
 });

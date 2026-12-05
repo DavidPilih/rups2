@@ -27,6 +27,10 @@ challengesRouter.post("/", requireAuth, async (req, res) => {
     res.status(409).json({ error: "Izziv lahko narediš samo iz dokončane igre" });
     return;
   }
+  if (game.assignmentId) {
+    res.status(409).json({ error: "Razredne naloge ni mogoče deliti kot izziv" });
+    return;
+  }
   if (game.mode === "mistakes") {
     res.status(409).json({ error: "Ponavljanje napak je osebna vaja in ne more biti izziv" });
     return;

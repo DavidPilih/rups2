@@ -3,12 +3,12 @@ import { getAuthorization } from '../api/api';
 import { checkMockQuestionAnswer, getMockLeaderboard, getMockQuestionsForType } from '../api/mockQuestions';
 import {
   QuestionType,
-  type Difficulty,
   type LeaderboardQuery,
   type LeaderboardResult,
   type LngLat,
   type QuizAnswerFeedback,
   type QuizGame,
+  type QuizGameRequest,
   type QuizMode,
   type QuizSummary,
 } from '../api/types';
@@ -24,7 +24,7 @@ const MOCK_TYPES: Partial<Record<QuizMode, QuestionType>> = {
 };
 
 const mock = {
-  createQuizGame: async (request: { mode: QuizMode; difficulty: Difficulty } | { challengeId: string }) => {
+  createQuizGame: async (request: QuizGameRequest) => {
     const type = 'mode' in request ? MOCK_TYPES[request.mode] : undefined;
     if (!('mode' in request) || !type) throw new Error(OFFLINE_ERROR);
     const questions = (await getMockQuestionsForType(type)).map((question) => ({ ...question, category: type }));
@@ -72,6 +72,7 @@ const mock = {
       isPersonalBest: false,
       weeklyRank: null,
       challengeId: null,
+      assignmentId: null,
     };
   },
   getLeaderboard: async (query: LeaderboardQuery): Promise<LeaderboardResult> => ({
@@ -97,5 +98,8 @@ export const getClasses = useMock ? offline : api.getClasses;
 export const createClass = useMock ? offline : api.createClass;
 export const joinClass = useMock ? offline : api.joinClass;
 export const leaveClass = useMock ? offline : api.leaveClass;
+export const getClassAssignments = useMock ? offline : api.getClassAssignments;
+export const createClassAssignment = useMock ? offline : api.createClassAssignment;
+export const getAssignmentResults = useMock ? offline : api.getAssignmentResults;
 export const createChallenge = useMock ? offline : api.createChallenge;
 export const getChallenge = useMock ? offline : api.getChallenge;

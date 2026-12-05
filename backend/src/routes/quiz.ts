@@ -4,6 +4,9 @@ import { optionalAuth } from "../auth.js";
 import { db } from "../db/index.js";
 import {
   challenges,
+  classAssignments,
+  classMembers,
+  classes,
   questions,
   quizAnswers,
   quizGames,
@@ -51,8 +54,42 @@ const lockGame = async (tx: Transaction, gameId: string, userId: string | null) 
   if (game.userId && game.userId !== userId) {
     throw httpError(403, "To ni tvoja igra");
   }
+  if (game.assignmentId && (!userId || !(await assignmentMembership(tx, game.assignmentId, userId)))) {
+    throw httpError(403, "Nalogo lahko rešujejo samo člani razreda");
+  }
   return game;
 };
+
+const assignmentMembership = async (tx: Transaction, assignmentId: string, userId: string, lock = false) => {
+  const query = tx.select({ questionIds: classAssignments.questionIds, ownerId: classes.ownerId })
+    .from(classAssignments)
+    .innerJoin(classes, eq(classes.id, classAssignments.classId))
+    .innerJoin(classMembers, and(eq(classMembers.classId, classes.id), eq(classMembers.userId, userId)))
+    .where(eq(classAssignments.id, assignmentId));
+  const [assignment] = lock ? await query.for("update", { of: classAssignments }) : await query;
+  return assignment;
+};
+
+const startAssignment = (assignmentId: string, userId: string) =>
+  db.transaction(async (tx) => {
+    const assignment = await assignmentMembership(tx, assignmentId, userId, true);
+    if (!assignment || assignment.ownerId === userId) {
+      throw httpError(403, "Nalogo lahko rešujejo samo učenci tega razreda");
+    }
+
+    const [existing] = await tx.select().from(quizGames)
+      .where(and(eq(quizGames.assignmentId, assignmentId), eq(quizGames.userId, userId)))
+      .for("update");
+    if (existing?.finishedAt && existing.position === existing.questionIds.length) {
+      throw httpError(409, "Nalogo si že oddal");
+    }
+    if (existing) await tx.delete(quizGames).where(eq(quizGames.id, existing.id));
+
+    const [game] = await tx.insert(quizGames)
+      .values({ userId, mode: "mix", assignmentId, questionIds: assignment.questionIds })
+      .returning();
+    return game;
+  });
 
 const randomQuestionIds = async (mode: keyof typeof QUIZ_MODE_CATEGORIES) => {
   const rows = await db
@@ -122,7 +159,7 @@ const finishGame = async (tx: Transaction, game: QuizGame) => {
     .returning();
 
   const complete = finished.position >= finished.questionIds.length;
-  if (finished.userId && complete) {
+  if (finished.userId && complete && !finished.assignmentId) {
     await saveResult(tx, {
       gameId: finished.id,
       userId: finished.userId,
@@ -143,7 +180,20 @@ quizRouter.use(optionalAuth);
 // Ustvari igro: { mode, difficulty } ali { challengeId } za izziv prijatelja
 quizRouter.post("/games", async (req, res) => {
   const userId: string | null = res.locals.userId;
-  const { mode: requestedMode, difficulty: requestedDifficulty = "standard", challengeId } = (req.body ?? {}) as Record<string, unknown>;
+  const { mode: requestedMode, difficulty: requestedDifficulty = "standard", challengeId, assignmentId } = (req.body ?? {}) as Record<string, unknown>;
+
+  if (assignmentId !== undefined) {
+    if (!userId) throw httpError(401, "Za reševanje naloge se prijavi");
+    if (typeof assignmentId !== "string" || !UUID_PATTERN.test(assignmentId) || challengeId !== undefined) {
+      throw httpError(400, "Neveljavna razredna naloga");
+    }
+    const game = await startAssignment(assignmentId, userId);
+    res.status(201).json({
+      id: game.id, mode: game.mode, difficulty: game.difficulty, timeLimitSec: null,
+      questions: await publicQuestions(game.questionIds, game.difficulty),
+    });
+    return;
+  }
 
   let mode: QuizGame["mode"];
   let difficulty: Difficulty;
@@ -303,7 +353,7 @@ quizRouter.post("/games/:gameId/finish", async (req, res) => {
     const game = await finishGame(tx, await lockGame(tx, req.params.gameId, userId));
     const answers = await answeredRounds(tx, game.id);
     const complete = game.position >= game.questionIds.length;
-    const best = game.userId ? await previousBest(tx, game.userId, game.mode, game.difficulty, game.id) : null;
+    const best = game.userId && !game.assignmentId ? await previousBest(tx, game.userId, game.mode, game.difficulty, game.id) : null;
     return {
       gameId: game.id,
       mode: game.mode,
@@ -314,14 +364,15 @@ quizRouter.post("/games/:gameId/finish", async (req, res) => {
       complete,
       saved: Boolean(game.userId && complete),
       previousBest: best,
-      isPersonalBest: Boolean(game.userId && complete && (best === null || game.score > best)),
+      isPersonalBest: Boolean(game.userId && !game.assignmentId && complete && (best === null || game.score > best)),
       challengeId: game.challengeId,
+      assignmentId: game.assignmentId,
       answers,
     };
   });
 
   const weeklyRank =
-    summary.saved && userId && summary.mode !== "mistakes"
+    summary.saved && userId && !summary.assignmentId && summary.mode !== "mistakes"
       ? await playerRank(userId, { mode: summary.mode, difficulty: summary.difficulty, period: "week" })
       : null;
 

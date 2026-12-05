@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { EuropeMapClickEvent, EuropeMapRefHandle, QuestionFeedback } from '@meridiani/components';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { EuropeMapClickEvent, EuropeMapRefHandle, EuropeMapReviewAnswer, QuestionFeedback } from '@meridiani/components';
 import {
   CardsModal,
   CountryGuessPanel,
@@ -16,7 +16,7 @@ import {
   ResultSummary,
 } from '@meridiani/components';
 import type { ResultSummaryContent } from '@meridiani/components';
-import type { Challenge, LeaderboardMode, SchoolClass } from '@/api/types';
+import type { Challenge, ClassAssignment, LeaderboardMode, QuizGame, SchoolClass } from '@/api/types';
 import { getBundledMapGeoData } from '@/api/apiGeoService';
 import {
   checkCountryGuess,
@@ -71,6 +71,15 @@ const pointsPerCountryHit = 1;
 const STOPWATCH_INTERVAL_MS = 100;
 const DEFAULT_DISPLAY = { country: true };
 
+const quizLoaded = (mode: GameMode, game: QuizGame) => ({
+  type: 'modeLoaded' as const,
+  mode,
+  questions: game.questions,
+  quizGameId: game.id,
+  timeLimitSec: game.timeLimitSec,
+  difficulty: game.difficulty,
+});
+
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : gameText.errors.unknown);
 
 const toLeaderboardMode = (mode: GameMode | null): LeaderboardMode | null =>
@@ -92,6 +101,7 @@ function Game() {
   const [geojson, setGeojson] = useState(getBundledMapGeoData);
   const [mapDataVersion, setMapDataVersion] = useState(0);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -110,6 +120,13 @@ function Game() {
   const isAnswerSubmitted = game.questionResults[game.questionIndex] !== undefined;
   const feedback = game.answerFeedbacks[game.questionIndex];
   const isQuizComplete = game.phase === 'completed';
+  const mapAnswers = useMemo(() => game.questionResults.flatMap((result, index): EuropeMapReviewAnswer[] =>
+    result.mapAnswer ? [{ ...result.mapAnswer, number: index + 1, name: result.correctAnswer }] : [],
+  ), [game.questionResults]);
+  const hasMapReview = isQuizComplete && mapAnswers.length > 0;
+  const reviewedAnswer = reviewIndex === null ? undefined : game.questionResults[reviewIndex];
+  const visibleAnswers = useMemo(() => reviewIndex === null ? mapAnswers
+    : mapAnswers.filter(({ number }) => number === reviewIndex + 1), [mapAnswers, reviewIndex]);
   const isPaused = game.phase === 'paused';
   const isModalOpen = game.phase === 'selecting' || isPaused;
   const isCountryGuess = game.activeMode?.kind === 'countryGuess';
@@ -167,7 +184,26 @@ function Game() {
     mapRef.current?.clear();
   };
 
+  const drawMapAnswer = ({ guess, correctAnswer, shape }: NonNullable<QuestionResult['mapAnswer']>) => {
+    const map = mapRef.current;
+    const location = new MapLngLat(correctAnswer.lng, correctAnswer.lat);
+    if (guess && !shape) map?.addDottedLine(new MapLngLat(guess.lng, guess.lat), location);
+    if (shape) {
+      map?.showAnswerShape(shape);
+    } else {
+      map?.showAnswerLocation(location);
+      map?.addAnswerMarker(location);
+    }
+    return location;
+  };
+
+  const reviewAnswer = (index: number) => {
+    setReviewIndex(index);
+    document.getElementById('quiz-review-map')?.focus();
+  };
+
   const resetGame = (phase: GamePhase) => {
+    setReviewIndex(null);
     modeRequestId.current += 1;
     answerRequestId.current += 1;
     checkingAnswer.current = false;
@@ -249,14 +285,7 @@ function Game() {
         dispatch({ type: 'error', message: gameText.errors.noQuestions });
         return null;
       }
-      return {
-        type: 'modeLoaded',
-        mode,
-        questions: created.questions,
-        quizGameId: created.id,
-        timeLimitSec: created.timeLimitSec,
-        difficulty: created.difficulty,
-      };
+      return quizLoaded(mode, created);
     });
   };
 
@@ -268,15 +297,19 @@ function Game() {
     dispatch({ type: 'phase', phase: 'selecting' });
     void loadMode(mode, async () => {
       const created = await createQuizGame({ challengeId: accepted.id });
-      return {
-        type: 'modeLoaded',
-        mode,
-        questions: created.questions,
-        quizGameId: created.id,
-        timeLimitSec: created.timeLimitSec,
-        difficulty: created.difficulty,
-      };
+      return quizLoaded(mode, created);
     });
+  };
+
+  const playAssignment = async (assignment: ClassAssignment) => {
+    const mode = GAME_MODES.find((candidate) => candidate.kind === 'map' && candidate.mode === 'mix');
+    if (!mode) return;
+    const requestId = ++modeRequestId.current;
+    const created = await createQuizGame({ assignmentId: assignment.id });
+    if (requestId !== modeRequestId.current) return;
+    resetGame('selecting');
+    setIsProfileOpen(false);
+    dispatch(quizLoaded({ ...mode, name: assignment.title }, created));
   };
 
   const selectMapLocation = (data: EuropeMapClickEvent) => {
@@ -314,19 +347,16 @@ function Game() {
       const result = await answerQuizQuestion(gameId, currentQuestion.id, coordinates);
       if (requestId !== answerRequestId.current) return;
 
-      const correctLocation = new MapLngLat(result.correctAnswer.lng, result.correctAnswer.lat);
-      const guessedLocation = selectedMarker.current?.getLngLat();
-      if (guessedLocation && !result.timedOut && !result.shape) {
-        mapRef.current?.addDottedLine(guessedLocation, correctLocation);
+      const mapAnswer = {
+        guess: result.timedOut ? null : coordinates,
+        correctAnswer: result.correctAnswer,
+        shape: result.shape,
+      };
+      if (result.timedOut && selectedMarker.current) {
+        mapRef.current?.remove(selectedMarker.current);
+        selectedMarker.current = null;
       }
-      // Reka ali gorstvo sega čez več držav, zato pri oblikah ne označimo ene države
-      if (result.shape) {
-        mapRef.current?.showAnswerShape(result.shape);
-      } else {
-        mapRef.current?.showAnswerLocation(correctLocation);
-        mapRef.current?.addAnswerMarker(correctLocation);
-      }
-
+      const correctLocation = drawMapAnswer(mapAnswer);
       const locationName = currentQuestion.locationName ?? currentQuestion.prompt.replace(/^Poišči\s+/i, '').trim();
       const tier = result.correctness === 'yes' ? 'good' : result.correctness === 'partially' ? 'medium' : 'far';
       mapRef.current?.addAnswerPopup(
@@ -348,6 +378,7 @@ function Game() {
         pointsEarned: result.points,
         quality: result.correctness === 'yes' ? 'good' : result.correctness === 'partially' ? 'medium' : 'bad',
         distanceKm: result.timedOut ? undefined : result.distanceKm,
+        mapAnswer,
       };
       dispatch({ type: 'submitAnswer', feedback: answerFeedback, result: questionResult });
     } catch (error) {
@@ -373,9 +404,11 @@ function Game() {
         if (requestId !== answerRequestId.current) return;
         clearMap();
         dispatch({ type: 'quizFinished', summary });
-        const finishedMode = toLeaderboardMode(game.activeMode);
-        if (finishedMode) setLeaderboardMode(finishedMode);
-        setLeaderboardRefresh((value) => value + 1);
+        const finishedMode = summary.assignmentId ? null : toLeaderboardMode(game.activeMode);
+        if (finishedMode) {
+          setLeaderboardMode(finishedMode);
+          setLeaderboardRefresh((value) => value + 1);
+        }
       } catch (error) {
         if (requestId === answerRequestId.current) {
           dispatch({ type: 'error', message: gameText.errors.updateGame(errorMessage(error)) });
@@ -559,6 +592,7 @@ function Game() {
         )}
         {summary.weeklyRank !== null && <span className={ui.badge}>{gameText.results.weeklyRank(summary.weeklyRank)}</span>}
       </div>
+      {summary.assignmentId && <p className={ui.muted}>Razredna naloga je oddana.</p>}
       {!auth.user && <p className={ui.muted}>{gameText.results.notSaved}</p>}
       {auth.user && missedCount > 0 && <p className={ui.muted}>{gameText.results.mistakesHint(missedCount)}</p>}
       {summary.challengeId && (
@@ -566,7 +600,7 @@ function Game() {
       )}
     </div>
   );
-  const quizActions = summary?.saved && summary.mode !== 'mistakes' && (
+  const quizActions = summary?.saved && !summary.assignmentId && summary.mode !== 'mistakes' && (
     <button type="button" className={ui.secondaryButton} onClick={() => void shareChallenge()} disabled={isCreatingChallenge}>
       {isCreatingChallenge ? gameText.results.challengeCreating : gameText.results.challengeAction}
     </button>
@@ -578,21 +612,75 @@ function Game() {
     </div>
   );
 
+  const resultSummary = (
+    <ResultSummary
+      points={game.points}
+      correctAnswers={game.correctAnswers}
+      totalQuestions={game.questions.length}
+      maxPointsPerQuestion={isCountryGuess ? pointsPerCountryHit : maxPointsPerQuestion}
+      questionResults={game.questionResults}
+      onReplay={newGame}
+      expanded={hasMapReview}
+      renderAnswerAction={(index) => game.questionResults[index].mapAnswer && (
+        <button type="button" className={styles.account} onClick={() => reviewAnswer(index)}>
+          Pokaži na zemljevidu
+        </button>
+      )}
+      content={isCountryGuess ? COUNTRY_GUESS_SUMMARY_CONTENT : RESULT_SUMMARY_CONTENT}
+      distanceLabels={gameText.results.distanceLabels}
+      stat={isCountryGuess ? { label: gameText.countryGuess.timeLabel, value: formatTime(game.elapsedMs) } : undefined}
+      extra={isCountryGuess ? countryGuessExtra : quizExtra}
+      actions={isCountryGuess ? undefined : quizActions}
+    />
+  );
+  const leaderboard = (
+    <LeaderboardPanel
+      currentPlayerName={currentPlayer}
+      isLoggedIn={Boolean(auth.user)}
+      classes={classes}
+      mode={leaderboardMode}
+      difficulty={game.difficulty}
+      onModeChange={setLeaderboardMode}
+      refreshKey={leaderboardRefresh}
+      onError={setLeaderboardError}
+    />
+  );
+
   return (
-    <main className={styles.shell}>
-      <div className={styles.map}>
+    <main className={hasMapReview ? `${styles.shell} ${styles.resultsPage}` : styles.shell}>
+      <div className={styles.map} id={hasMapReview ? 'quiz-review-map' : undefined} tabIndex={hasMapReview ? -1 : undefined}>
         <EuropeMap
           key={`${mapDataVersion}-${theme}`}
           ref={mapRef}
           geojson={geojson}
           display={display}
           theme={theme}
-          style={{ width: '100vw', height: '100dvh' }}
+          style={{ width: '100%', height: '100%' }}
+          reviewAnswers={hasMapReview ? visibleAnswers : undefined}
           onClick={selectMapLocation}
           onLoaded={() => setIsMapLoaded(true)}
         />
+        {hasMapReview && (
+          <>
+            <div className={styles.mapReview}>
+              <strong>{reviewedAnswer?.prompt ?? 'Pregled na zemljevidu'}</strong>
+              <div className={styles.mapLegend}>
+                <span>Tvoj klik</span>
+                <span>Pravilna lokacija</span>
+              </div>
+              {reviewedAnswer && (
+                <button type="button" className={styles.account} onClick={() => setReviewIndex(null)}>
+                  Prikaži vse odgovore
+                </button>
+              )}
+            </div>
+            <a className={`${styles.account} ${styles.resultsLink}`} href="#quiz-results">
+              Rezultat in odgovori <span aria-hidden="true">↓</span>
+            </a>
+          </>
+        )}
       </div>
-      {gameState !== 'started' && (
+      {gameState !== 'started' && !hasMapReview && (
         <Overlay blur className={styles.mapBlurOverlay}>
           {gameState === 'ready' && !isHelpOpen && (
             <div className={styles.startButton}>
@@ -609,22 +697,14 @@ function Game() {
               )}
             </div>
           )}
-          {isQuizComplete && (
-            <ResultSummary
-              points={game.points}
-              correctAnswers={game.correctAnswers}
-              totalQuestions={game.questions.length}
-              maxPointsPerQuestion={isCountryGuess ? pointsPerCountryHit : maxPointsPerQuestion}
-              questionResults={game.questionResults}
-              onReplay={newGame}
-              content={isCountryGuess ? COUNTRY_GUESS_SUMMARY_CONTENT : RESULT_SUMMARY_CONTENT}
-              distanceLabels={gameText.results.distanceLabels}
-              stat={isCountryGuess ? { label: gameText.countryGuess.timeLabel, value: formatTime(game.elapsedMs) } : undefined}
-              extra={isCountryGuess ? countryGuessExtra : quizExtra}
-              actions={isCountryGuess ? undefined : quizActions}
-            />
-          )}
+          {isQuizComplete && resultSummary}
         </Overlay>
+      )}
+      {hasMapReview && (
+        <div className={styles.resultDetails} id="quiz-results" tabIndex={-1}>
+          {resultSummary}
+          {!isNarrow && !summary?.assignmentId && <div className={styles.resultLeaderboard}>{leaderboard}</div>}
+        </div>
       )}
       <GameplayInstructions
         isOpen={gameState === 'ready' && isHelpOpen}
@@ -642,7 +722,7 @@ function Game() {
           ))}
         </div>
       )}
-      {(gameState === 'ready' || isQuizComplete) && !isHelpOpen && (
+      {(gameState === 'ready' || isQuizComplete) && !hasMapReview && !isHelpOpen && (
         <FloatingPanel position="top-left" priority="high" className={styles.readyControls}>
           <GameButton type="help" label={gameText.instructions.eyebrow} hover onClick={() => setIsHelpOpen(true)} />
           <AccountControls
@@ -729,18 +809,7 @@ function Game() {
           )}
         </>
       )}
-      {(!game.activeMode || (isQuizComplete && !isNarrow)) && (
-        <LeaderboardPanel
-          currentPlayerName={currentPlayer}
-          isLoggedIn={Boolean(auth.user)}
-          classes={classes}
-          mode={leaderboardMode}
-          difficulty={game.difficulty}
-          onModeChange={setLeaderboardMode}
-          refreshKey={leaderboardRefresh}
-          onError={setLeaderboardError}
-        />
-      )}
+      {(!game.activeMode || (isQuizComplete && !hasMapReview && !isNarrow)) && leaderboard}
       <CardsModal
         isOpen={isModalOpen}
         backButton={gameState === 'selecting' ? { onClick: back, label: gameText.controls.back } : undefined}
@@ -792,6 +861,7 @@ function Game() {
           onClassesChange={setClasses}
           onClose={() => setIsProfileOpen(false)}
           onReviewMistakes={reviewMistakes}
+          onPlayAssignment={playAssignment}
         />
       )}
       <footer className={styles.projectFooter}>
