@@ -2,9 +2,10 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Modal } from '@meridiani/components';
-import type { AuthUser, PlayerStats, SchoolClass } from '@/api/types';
+import type { AuthUser, ClassAssignment, PlayerStats, SchoolClass } from '@/api/types';
 import { createClass, getPlayerStats, joinClass, leaveClass } from '@/service/quizService';
 import AppLoadingSpinner from './AppLoadingSpinner';
+import ClassAssignments from './ClassAssignments';
 import { gameText, modeName } from './gameText';
 import styles from './ui.module.css';
 
@@ -16,6 +17,7 @@ type ProfileDialogProps = {
   onClassesChange: (classes: SchoolClass[]) => void;
   onClose: () => void;
   onReviewMistakes: () => void;
+  onPlayAssignment: (assignment: ClassAssignment) => Promise<void>;
 };
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : gameText.errors.unknown);
@@ -52,12 +54,13 @@ function ProgressChart({ recent }: { recent: PlayerStats['recent'] }) {
   );
 }
 
-function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistakes }: ProfileDialogProps) {
+function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistakes, onPlayAssignment }: ProfileDialogProps) {
   const [stats, setStats] = useState<PlayerStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState('');
   const [className, setClassName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [assignmentsClassId, setAssignmentsClassId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const id = useId();
 
@@ -251,6 +254,14 @@ function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistak
                     <div className={styles.muted}>{text.members(schoolClass.memberCount)}</div>
                   </div>
                   <div className={styles.classActions}>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      aria-expanded={assignmentsClassId === schoolClass.id}
+                      onClick={() => setAssignmentsClassId(assignmentsClassId === schoolClass.id ? null : schoolClass.id)}
+                    >
+                      Naloge
+                    </button>
                     <button type="button" className={styles.codeButton} onClick={() => void copy(schoolClass)} title={text.copyCode}>
                       {text.code}: <strong>{schoolClass.code}</strong>
                       {copiedId === schoolClass.id && <span className={styles.copied}> {text.copied}</span>}
@@ -259,6 +270,9 @@ function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistak
                       {schoolClass.isOwner ? text.deleteClass : text.leave}
                     </button>
                   </div>
+                  {assignmentsClassId === schoolClass.id && (
+                    <ClassAssignments schoolClass={schoolClass} onPlay={onPlayAssignment} />
+                  )}
                 </li>
               ))}
             </ul>

@@ -16,7 +16,7 @@ import {
   ResultSummary,
 } from '@meridiani/components';
 import type { ResultSummaryContent } from '@meridiani/components';
-import type { Challenge, LeaderboardMode, SchoolClass } from '@/api/types';
+import type { Challenge, ClassAssignment, LeaderboardMode, QuizGame, SchoolClass } from '@/api/types';
 import { getBundledMapGeoData } from '@/api/apiGeoService';
 import {
   checkCountryGuess,
@@ -70,6 +70,15 @@ const maxPointsPerQuestion = 1000;
 const pointsPerCountryHit = 1;
 const STOPWATCH_INTERVAL_MS = 100;
 const DEFAULT_DISPLAY = { country: true };
+
+const quizLoaded = (mode: GameMode, game: QuizGame) => ({
+  type: 'modeLoaded' as const,
+  mode,
+  questions: game.questions,
+  quizGameId: game.id,
+  timeLimitSec: game.timeLimitSec,
+  difficulty: game.difficulty,
+});
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : gameText.errors.unknown);
 
@@ -276,14 +285,7 @@ function Game() {
         dispatch({ type: 'error', message: gameText.errors.noQuestions });
         return null;
       }
-      return {
-        type: 'modeLoaded',
-        mode,
-        questions: created.questions,
-        quizGameId: created.id,
-        timeLimitSec: created.timeLimitSec,
-        difficulty: created.difficulty,
-      };
+      return quizLoaded(mode, created);
     });
   };
 
@@ -295,15 +297,19 @@ function Game() {
     dispatch({ type: 'phase', phase: 'selecting' });
     void loadMode(mode, async () => {
       const created = await createQuizGame({ challengeId: accepted.id });
-      return {
-        type: 'modeLoaded',
-        mode,
-        questions: created.questions,
-        quizGameId: created.id,
-        timeLimitSec: created.timeLimitSec,
-        difficulty: created.difficulty,
-      };
+      return quizLoaded(mode, created);
     });
+  };
+
+  const playAssignment = async (assignment: ClassAssignment) => {
+    const mode = GAME_MODES.find((candidate) => candidate.kind === 'map' && candidate.mode === 'mix');
+    if (!mode) return;
+    const requestId = ++modeRequestId.current;
+    const created = await createQuizGame({ assignmentId: assignment.id });
+    if (requestId !== modeRequestId.current) return;
+    resetGame('selecting');
+    setIsProfileOpen(false);
+    dispatch(quizLoaded({ ...mode, name: assignment.title }, created));
   };
 
   const selectMapLocation = (data: EuropeMapClickEvent) => {
@@ -398,9 +404,11 @@ function Game() {
         if (requestId !== answerRequestId.current) return;
         clearMap();
         dispatch({ type: 'quizFinished', summary });
-        const finishedMode = toLeaderboardMode(game.activeMode);
-        if (finishedMode) setLeaderboardMode(finishedMode);
-        setLeaderboardRefresh((value) => value + 1);
+        const finishedMode = summary.assignmentId ? null : toLeaderboardMode(game.activeMode);
+        if (finishedMode) {
+          setLeaderboardMode(finishedMode);
+          setLeaderboardRefresh((value) => value + 1);
+        }
       } catch (error) {
         if (requestId === answerRequestId.current) {
           dispatch({ type: 'error', message: gameText.errors.updateGame(errorMessage(error)) });
@@ -584,6 +592,7 @@ function Game() {
         )}
         {summary.weeklyRank !== null && <span className={ui.badge}>{gameText.results.weeklyRank(summary.weeklyRank)}</span>}
       </div>
+      {summary.assignmentId && <p className={ui.muted}>Razredna naloga je oddana.</p>}
       {!auth.user && <p className={ui.muted}>{gameText.results.notSaved}</p>}
       {auth.user && missedCount > 0 && <p className={ui.muted}>{gameText.results.mistakesHint(missedCount)}</p>}
       {summary.challengeId && (
@@ -591,7 +600,7 @@ function Game() {
       )}
     </div>
   );
-  const quizActions = summary?.saved && summary.mode !== 'mistakes' && (
+  const quizActions = summary?.saved && !summary.assignmentId && summary.mode !== 'mistakes' && (
     <button type="button" className={ui.secondaryButton} onClick={() => void shareChallenge()} disabled={isCreatingChallenge}>
       {isCreatingChallenge ? gameText.results.challengeCreating : gameText.results.challengeAction}
     </button>
@@ -694,7 +703,7 @@ function Game() {
       {hasMapReview && (
         <div className={styles.resultDetails} id="quiz-results" tabIndex={-1}>
           {resultSummary}
-          {!isNarrow && <div className={styles.resultLeaderboard}>{leaderboard}</div>}
+          {!isNarrow && !summary?.assignmentId && <div className={styles.resultLeaderboard}>{leaderboard}</div>}
         </div>
       )}
       <GameplayInstructions
@@ -852,6 +861,7 @@ function Game() {
           onClassesChange={setClasses}
           onClose={() => setIsProfileOpen(false)}
           onReviewMistakes={reviewMistakes}
+          onPlayAssignment={playAssignment}
         />
       )}
       <footer className={styles.projectFooter}>

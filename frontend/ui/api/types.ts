@@ -112,6 +112,28 @@ export type LeaderboardMode = Exclude<QuizMode, 'mistakes'> | 'guess_country';
 export type Difficulty = 'standard' | 'matura';
 export type LeaderboardPeriod = 'week' | 'all';
 
+export type QuizGameRequest = { mode: QuizMode; difficulty: Difficulty } | { challengeId: string } | { assignmentId: string };
+
+export type AssignmentTopic = Exclude<QuizMode, 'mix' | 'mistakes'>;
+
+export interface NewClassAssignment {
+  title: string;
+  topics: AssignmentTopic[];
+  questionCount: number;
+}
+
+export interface ClassAssignment {
+  id: string;
+  title: string;
+  questionCount: number;
+  completed: boolean;
+}
+
+export interface ClassAssignmentResults {
+  submitted: number;
+  questions: { id: number; prompt: string; answered: number; correct: number; partial: number }[];
+}
+
 export interface QuizQuestion extends Question {
   category: string;
 }
@@ -147,6 +169,7 @@ export interface QuizSummary {
   isPersonalBest: boolean;
   weeklyRank: number | null;
   challengeId: string | null;
+  assignmentId: string | null;
 }
 
 export interface LeaderboardQuery {
