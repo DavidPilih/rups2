@@ -1,6 +1,6 @@
 # Meridiani
 
-Učna igra iz geografije Evrope, Severne in Južne Amerike za srednješolce in maturante. Igralec izbere celino, dobi nalogo, klikne na zemljevid in vidi pravilni odgovor, točke in zanimivost iz učne snovi. Projekt je nadgradnja igre, ki je bila prvotno namenjena 7.–9. razredu osnovne šole.
+Učna igra iz geografije Evrope, Severne in Južne Amerike ter Azije za srednješolce in maturante. Igralec izbere celino, dobi nalogo, klikne na zemljevid in vidi pravilni odgovor, točke in zanimivost iz učne snovi. Projekt je nadgradnja igre, ki je bila prvotno namenjena 7.–9. razredu osnovne šole.
 
 ## Kaj je novega v nadgradnji
 
@@ -18,6 +18,7 @@ Učna igra iz geografije Evrope, Severne in Južne Amerike za srednješolce in m
 | Izziv prijatelju | Povezava `?izziv=...` z enakimi vprašanji in primerjavo rezultatov |
 | UI/UX | Odrasel ton besedil brez emojijev, temni način, prilagoditev za telefon |
 | Severna in Južna Amerika | Stikalo celine pri izbiri načina; vsi načini, lestvice, napake, izzivi in razredne naloge delujejo za vsako celino posebej (226 novih vprašanj, 28 držav za Ugotovi državo) |
+| Azija | Četrta celina z vsemi načini, lestvicami, napakami, izzivi in nalogami (107 vprašanj, 50 oblik za točkovanje, 35 držav za Ugotovi državo) |
 
 Utemeljitev sprememb za novo ciljno skupino je v [docs/srednjesolci.md](docs/srednjesolci.md), tehnični pregled pa v [docs/nadgradnja.md](docs/nadgradnja.md).
 

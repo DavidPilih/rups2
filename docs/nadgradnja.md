@@ -75,7 +75,7 @@ Trde barve v CSS modulih komponent so zamenjane z žetoni (`var(--color-*)` in `
 
 ## 8. Testiranje
 
-- `backend/scripts/smoke-test.ts` (`npm run test:smoke`) preveri celoten potek: točkovanje do reke in gorstva, shranjen rezultat in lestvico, ponavljanje napak, maturitetni način in zaščito igre, razred, izziv, Ugotovi državo na lestvici, statistiko, celine (razdelek 10.8) in analitiko razreda (razdelek 11.5).
+- `backend/scripts/smoke-test.ts` (`npm run test:smoke`) preveri celoten potek: točkovanje do reke in gorstva, shranjen rezultat in lestvico, ponavljanje napak, maturitetni način in zaščito igre, razred, izziv, Ugotovi državo na lestvici, statistiko, celine (razdelka 10.8 in 12.6) in analitiko razreda (razdelek 11.5).
 - Frontend: `tsc`, `eslint` in `next build` brez napak; potek je bil ročno preverjen v brskalniku na namizju (1440 × 900) in telefonu (390 × 844) v svetlem in temnem načinu.
 
 ## 9. Migracija
@@ -204,7 +204,7 @@ Vse točke vprašanj o državah so bile preverjene z `isInsideCountry`, da leži
 
 Obrisi držav:
 
-- `scripts/build_americas_countries.mjs` iz istega vira kot `europe.geo.json` (Natural Earth prek github.com/datasets/geo-countries) izvleče 55 držav in ozemelj Amerike v enaki obliki (lastnost `country`).
+- `scripts/build_countries.mjs americas` (prvotno `build_americas_countries.mjs`, glej razdelek 12.4) iz istega vira kot `europe.geo.json` (Natural Earth prek github.com/datasets/geo-countries) izvleče 55 držav in ozemelj Amerike v enaki obliki (lastnost `country`).
 - Kanada (1,5 MB), Grenlandija in Čile so v izvirniku zelo podrobni, zato skripta obrise poenostavi (Douglas-Peucker, 0,01° ≈ 1 km), koordinate zaokroži na ~10 m in odstrani otočke, manjše od ~2 km². Datoteka ima 1,3 MB.
 - Rezultat se zapiše v `backend/src/data/americas.geo.json` (točkovanje) in `frontend/ui/api/americas.geo.json` (zemljevid).
 
@@ -219,7 +219,8 @@ Ponovna gradnja podatkov (vir prenesi z naturalearthdata.com oziroma GitHuba):
 
 ```bash
 cd backend
-node scripts/build_americas_countries.mjs <pot>/countries.geojson
+node scripts/build_countries.mjs americas <pot>/countries.geojson
+node scripts/build_countries.mjs asia <pot>/countries.geojson
 # brez lokalnega Pythona, v Dockerju
 docker run --rm -v "$PWD:/app" -v "<mapa z ne_10m_*.geojson>:/ne" -w /app python:3.12-slim \
   sh -c "pip install -q shapely && python scripts/build_feature_shapes.py /ne"
@@ -285,7 +286,7 @@ V brskalniku je bilo preverjeno:
 
 1. Dodaj vrednost v enum `continent` v `schema.ts` in ustvari migracijo (`npm run db:generate -- --name=…`).
 2. Dodaj celino v `CONTINENTS` v `backend/src/gameModes.ts` in `frontend/ui/app/continents.ts` (s pogledom zemljevida) ter ime in opis v `gameText.ts`.
-3. Obrise držav izvleci z različico `build_americas_countries.mjs` in jih dodaj v `countryShapes.ts` in `apiGeoService.ts`.
+3. Dodaj seznam držav v `REGIONS` v `scripts/build_countries.mjs`, poženi skripto in novo datoteko dodaj v `countryShapes.ts` in `apiGeoService.ts`.
 4. Napiši seed datoteko z novim obsegom številk (npr. 300000) in jo dodaj v `seed.ts` in `SEED_FILES` v `build_feature_shapes.py`.
 5. V `build_feature_shapes.py` dodaj okvir celine v `clip_area` in vire oblik, nato skripto poženi znova.
 6. Dodaj barve novih držav v `COUNTRY_COLOR_GROUPS`.
@@ -363,3 +364,91 @@ Nov sklop smoke testa »analitika razreda za učitelja«: trije dijaki odigrajo 
 - filter celine (za Severno Ameriko ni odgovorov, vsi dijaki so neaktivni).
 
 Rezultat: vseh 14 sklopov uspe. Backend je brez napak v `tsc`, frontend v `eslint` in `next build`.
+
+## 12. Azija
+
+### 12.1 Obseg in odločitve
+
+Azija je četrta celina in sledi postopku iz razdelka 10.10. Vsi načini (glavna mesta, države, mesta, relief, reke in jezera, morja in otoki, regije, vse kategorije, Ugotovi državo in Moje napake), lestvice, izzivi, razredne naloge in analitika razreda delujejo zanjo enako kot za druge celine.
+
+| Celina | Vprašanj | Oblik za točkovanje | Držav za Ugotovi državo | Obrisov držav na zemljevidu |
+| --- | --- | --- | --- | --- |
+| Azija | 107 | 50 | 35 | 51 |
+
+Odločitve:
+
+- **Rusija in Turčija ostaneta pri Evropi.** Obe sta v `europe.geo.json` v celoti, zato v Aziji nista med vprašanji o državah ali v Ugotovi državo. Vprašanja o azijskem delu Rusije (Ob, Jenisej, Amur, Bajkalsko jezero, Zahodnosibirsko nižavje, Kamčatka, Kuzbas, Vladivostok) so vključena, ker se točkujejo do oblike ali točke, ne do države.
+- **Kavkaz** (Gruzija, Armenija, Azerbajdžan) spada k Aziji, **Ciper** ostane pri Evropi, **Egipt** spada k Afriki in ga na zemljevidu ni.
+- **Tajvan** je na zemljevidu in med otoki, ni pa med državami za Ugotovi državo; Hongkong in Macao sta pri Ugotovi državo del Kitajske.
+- Majhne države (Bahrajn, Katar, Kuvajt, Libanon, Singapur, Brunej, Maldivi) niso v Ugotovi državo, ker so na pogledu celine premajhne, enako kot evropske mikrodržave.
+- Kozmodrom Bajkonur in ledenik Siachen sta v izvornih podatkih ločeni ozemlji. Na zemljevidu sta vključena, da v obrisu Kazahstana in Indije ni lukenj; Bajkonur se pri Ugotovi državo označi skupaj s Kazahstanom.
+
+### 12.2 Podatkovni model in API
+
+- Migracija `backend/drizzle/0006_asia.sql`: `ALTER TYPE "public"."continent" ADD VALUE 'asia';`. Drugih sprememb sheme ni, ker so vse tabele celino dobile že v razdelku 10.2.
+- `CONTINENTS` v `backend/src/gameModes.ts` in `frontend/ui/app/continents.ts` ima `asia`. Vsi endpointi s parametrom `continent` (igre, Ugotovi državo, lestvica, naloge, analitika) ga sprejmejo brez drugih sprememb.
+- Sporočila o neveljavni celini se zdaj sestavijo iz `CONTINENTS`, da jih ob novi celini ni treba popravljati.
+
+### 12.3 Vprašanja
+
+Vprašanja so v `src/db/seedQuestionsAsia.ts`, številke `300000 + kategorija × 1000 + zaporedna številka` (npr. 308001 Jangce). Države za Ugotovi državo imajo številke 301–335.
+
+| Kategorija | Vprašanj | Primeri |
+| --- | --- | --- |
+| Glavna mesta | 18 | Peking, Tokio, New Delhi, Teheran, Astana, Džakarta, Tbilisi |
+| Države | 18 | Kitajska, Indija, Kazahstan, Savdska Arabija, Indonezija, Gruzija |
+| Mesta | 14 | Šanghaj, Mumbaj, Dubaj, Singapur, Samarkand, Vladivostok |
+| Relief | 14 | Himalaja, Tibetanska planota, Gobi, Dekansko višavje, Karakorum, Mount Everest |
+| Morja | 9 | Rdeče morje, Perzijski zaliv, Malaška ožina, Južnokitajsko morje, Ohotsko morje |
+| Otoki | 7 | Honšu, Hokaido, Borneo, Sumatra, Java, Šrilanka, Tajvan |
+| Jezera | 6 | Bajkalsko, Kaspijsko, Aralsko jezero, Balhaš, Mrtvo morje, Isik-Kul |
+| Reke | 11 | Jangce, Huang He, Ganges, Ind, Brahmaputra, Mekong, Evfrat, Tigris, Ob, Jenisej, Amur |
+| Regije | 10 | Ghawar, Sundarbani, jez Treh sotesk, Šenžen, Bangalore, Kašmirska dolina, delta Mekonga, Šindžjang, Ferganska dolina, Kuzbas |
+
+Regije sledijo gimnazijskemu učnemu načrtu: energetski viri (Ghawar, Kuzbas, jez Treh sotesk), gospodarski preobrat Kitajske in Indije (Šenžen, Bangalore), kmetijstvo in okoljska tveganja (delta Mekonga, Sundarbani, Aralsko jezero) ter politično sporna območja (Kašmir, Šindžjang, Ferganska dolina).
+
+Preverjanje: vse točke vprašanj o državah ležijo znotraj pravega obrisa (`isInsideCountry`), glavna mesta in mesta pa v pričakovani državi. Izjema je Mount Everest, ki leži na meji med Nepalom in Kitajsko in se točkuje do točke.
+
+### 12.4 Geografski podatki
+
+Obrisi držav:
+
+- Skripta `build_americas_countries.mjs` je posplošena v `scripts/build_countries.mjs <americas|asia> <countries.geojson>`. Seznam držav vsake datoteke je v `REGIONS`, poenostavitev in zaokroževanje sta enaka. Za Ameriko da skripta po bajtih enak rezultat kot prej.
+- `asia.geo.json` ima 51 držav in ozemelj (673 kB). Indonezija, Filipini in Japonska so poenostavljeni enako kot Kanada.
+- Rezultat je v `backend/src/data/asia.geo.json` (točkovanje) in `frontend/ui/api/asia.geo.json` (zemljevid).
+
+Oblike za točkovanje (`scripts/build_feature_shapes.py`):
+
+- Okvir `ASIA = box(25, -12, 180, 82)`; zahodna meja zajame Rdeče morje, vzhodna Kamčatko in Ohotsko morje.
+- Posebni primeri: Jangce je v Natural Earth razdeljen na imeni `Chang Jiang` in `Yangtze`, Kaspijsko jezero je morski poligon (`marine`), Aralsko jezero sta danes dve jezeri (`North Aral Sea`, `South Aral Sea`). Sundarbani, Kašmirska dolina, delta Mekonga in Ferganska dolina so regije z obliko.
+- Mount Everest je vrh in nima oblike, zato ostane točkovanje do točke.
+- Skupno je 241 oblik (1015 kB). Evropske in ameriške oblike so po ponovni gradnji ostale enake (preverjeno po bajtih).
+
+### 12.5 Frontend
+
+| Datoteka | Sprememba |
+| --- | --- |
+| `ui/api/types.ts` | `Continent` ima `asia` |
+| `ui/app/continents.ts` | Pogled `asia: { center: [92, 32], zoom: 2.3 }` |
+| `ui/app/gameText.ts` | Ime, kratko ime in opis celine, opisi načinov za Azijo, naslov strani |
+| `ui/app/ModePicker.tsx`, `ui.module.css` | Na telefonu stikalo celin pokaže kratka imena (S. Amerika, J. Amerika), da štiri celine ostanejo v eni vrstici; bralnik zaslona prebere polno ime (`aria-label`) |
+| `ui/api/apiGeoService.ts` | Vse tri datoteke z obrisi v enem sloju |
+| `components/.../EuropeMap.tsx` | Barve azijskih držav v `COUNTRY_COLOR_GROUPS`; razporejene so tako, da se ne ujemajo s sosedami, tudi z Rusijo in Turčijo iz evropskega dela |
+| `ui/service/quizService.ts`, `ui/api/mockCountryGuess.ts` | Sporočilo brez strežnika velja za vse celine razen Evrope |
+
+### 12.6 Testiranje
+
+Smoke test ima dva nova sklopa:
+
+| Sklop | Preveri |
+| --- | --- |
+| Točkovanje v Aziji | Klik v Wuhanu je na Jangceju, Katmandu je v Himalaji, Tokio na Honšuju, Peking ni v Gobiju, New Delhi je v Indiji, Karači ni |
+| Azija: igre, lestvice, napake, Ugotovi državo in naloga | Vprašanja so iz Azije, rekord v Evropi ne velja za Azijo, igralec iz Azije ni na evropski lestvici, napake iz Azije niso v evropskem ponavljanju, Ugotovi državo ima azijske države, razredna naloga za Azijo ima samo azijska vprašanja |
+
+Obstoječi test za neveljavno celino zdaj uporablja `antarctica` namesto `asia`. Rezultat: vseh 16 sklopov uspe. Backend in frontend sta brez napak v `tsc`, frontend tudi v `eslint` in `next build`.
+
+### 12.7 Znane omejitve
+
+- Brez strežnika je na voljo samo Evropa (enako kot pri Ameriki).
+- Afrike na zemljevidu ni, zato je na pogledu Azije Egipt prazen; Rdeče morje in Sueški prekop sta vidna.
+- Male otoške države (Maldivi, Bahrajn) so na pogledu celine zelo majhne; vključene so samo na zemljevidu.

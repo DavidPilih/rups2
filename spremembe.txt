@@ -12,12 +12,13 @@ Spremembe - nadgradnja Meridiani za srednješolce
 - Besedila za srednješolce, temni način, prilagoditev za telefon
 - Dokumentacija: docs/srednjesolci.md, docs/nadgradnja.md
 - Severna in Južna Amerika: stikalo celine, vsi načini, lestvice in napake ločeno po celinah
+- Analitika razreda za učitelja: šibke kategorije, najtežja vprašanja, aktivnost po tednih, dijaki, ki zaostajajo ali ne igrajo
+- Azija: četrta celina z vsemi načini (107 vprašanj, 50 oblik za točkovanje, 35 držav za Ugotovi državo)
 
 
 Kaj bi še lahko naredili:
 - Načini igre(Dnevni, dvoboj, neskoncno...)
-- Svet namesto Evrope (Evropa ter Severna in Južna Amerika sta že narejeni; manjkajo Azija, Afrika, Oceanija)
+- Svet namesto Evrope (Evropa, Severna in Južna Amerika ter Azija so že narejene; manjkata Afrika in Oceanija)
 - Slike namesto besedila(Geoguesser)
 - ranki
-- analitika
 ...

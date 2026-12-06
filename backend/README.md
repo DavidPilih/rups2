@@ -161,13 +161,13 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `fact` | text | Zanimivost, prikazana po odgovoru, pri `guess_country` je prazna |
 | `answer` | text | Besedilni odgovor, samo pri `guess_country` |
 | `lng`, `lat` | double precision | Pravilni odgovor, API ga razkrije šele po oddaji |
-| `country` | text | Ime v `src/data/europe.geo.json` ali `src/data/americas.geo.json`, ko je odgovor država |
+| `country` | text | Ime v `src/data/europe.geo.json`, `americas.geo.json` ali `asia.geo.json`, ko je odgovor država |
 
-Vprašanja so v `src/db/seedQuestions.ts` (Evropa), `src/db/seedQuestionsNorthAmerica.ts` in `src/db/seedQuestionsSouthAmerica.ts`. Številke ameriških vprašanj so 100000 (Severna) oziroma 200000 (Južna Amerika) + kategorija × 1000 + zaporedna številka. Srednja Amerika in Karibi spadajo k Severni Ameriki. Kategorije so `capitals`, `countries`, `cities`, `landforms`, `seas`, `islands`, `lakes`, `rivers`, `regions`, `basins` in `guess_country`. Načini igre jih združujejo v `src/gameModes.ts`; povodja (`basins`) niso v nobenem načinu, ker zanje ni zanesljivih oblik.
+Vprašanja so v `src/db/seedQuestions.ts` (Evropa), `src/db/seedQuestionsNorthAmerica.ts`, `src/db/seedQuestionsSouthAmerica.ts` in `src/db/seedQuestionsAsia.ts`. Številke vprašanj so 100000 (Severna Amerika), 200000 (Južna Amerika) oziroma 300000 (Azija) + kategorija × 1000 + zaporedna številka. Srednja Amerika in Karibi spadajo k Severni Ameriki. Kategorije so `capitals`, `countries`, `cities`, `landforms`, `seas`, `islands`, `lakes`, `rivers`, `regions`, `basins` in `guess_country`. Načini igre jih združujejo v `src/gameModes.ts`; povodja (`basins`) niso v nobenem načinu, ker zanje ni zanesljivih oblik.
 
 Pri rekah, gorstvih, morjih, jezerih in otokih so koordinate v seedu le točka za oznako. Točkuje se razdalja do prave oblike iz `src/data/featureShapes.geo.json`, ki jo iz podatkov [Natural Earth](https://www.naturalearthdata.com) (javna domena) ustvari `scripts/build_feature_shapes.py`. Za vprašanja brez oblike (npr. Soča, Blejsko jezero) ostane točkovanje do točke.
 
-Obrisi ameriških držav (`src/data/americas.geo.json` in kopija v `frontend/ui/api`) so iz istega vira kot evropski in jih ustvari `node scripts/build_americas_countries.mjs <countries.geojson>`. Skripto za oblike lahko brez lokalnega Pythona poženeš v Dockerju, ukaz je v glavi skripte.
+Obrisi ameriških in azijskih držav (`src/data/americas.geo.json`, `src/data/asia.geo.json` in kopiji v `frontend/ui/api`) so iz istega vira kot evropski in jih ustvari `node scripts/build_countries.mjs <americas|asia> <countries.geojson>`. Skripto za oblike lahko brez lokalnega Pythona poženeš v Dockerju, ukaz je v glavi skripte.
 
 ## Celine
 

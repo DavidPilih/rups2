@@ -5,12 +5,13 @@ import assert from "node:assert/strict";
 import { seedQuestions } from "../src/db/seedQuestions.js";
 import { seedQuestionsNorthAmerica } from "../src/db/seedQuestionsNorthAmerica.js";
 import { seedQuestionsSouthAmerica } from "../src/db/seedQuestionsSouthAmerica.js";
+import { seedQuestionsAsia } from "../src/db/seedQuestionsAsia.js";
 import { shapeForQuestion } from "../src/featureShapes.js";
 import { scoreCountryAnswer, scoreShapeAnswer } from "../src/scoring.js";
 
 const API = process.env.API_URL ?? "http://localhost:8080/api";
 const coordinates = new Map(
-  [...seedQuestions, ...seedQuestionsNorthAmerica, ...seedQuestionsSouthAmerica].map(({ id, lng, lat }) => [id, { lng, lat }]),
+  [...seedQuestions, ...seedQuestionsNorthAmerica, ...seedQuestionsSouthAmerica, ...seedQuestionsAsia].map(({ id, lng, lat }) => [id, { lng, lat }]),
 );
 
 const call = async (path: string, { token, body, method }: { token?: string; body?: unknown; method?: string } = {}) => {
@@ -66,6 +67,16 @@ assert.equal(scoreShapeAnswer({ lng: -70.0, lat: -32.65 }, shapeForQuestion(2040
 assert.equal(scoreCountryAnswer({ lng: -60.02, lat: -3.12 }, { lng: 0, lat: 0 }, "Brazil").points, 1000);
 assert.equal(scoreCountryAnswer({ lng: -58.38, lat: -34.6 }, { lng: 0, lat: 0 }, "Brazil").correctness, "no");
 step("točkovanje v Severni in Južni Ameriki");
+
+// Azija: klik v Wuhanu je na Jangceju, klik v Katmanduju je v Himalaji, Tokio je na Honšuju,
+// New Delhi je v Indiji, Karači ni
+assert.equal(scoreShapeAnswer({ lng: 114.3, lat: 30.59 }, shapeForQuestion(308001)!).correctness, "yes");
+assert.equal(scoreShapeAnswer({ lng: 85.32, lat: 27.7 }, shapeForQuestion(304001)!).distanceKm, 0);
+assert.equal(scoreShapeAnswer({ lng: 139.69, lat: 35.69 }, shapeForQuestion(306001)!).distanceKm, 0);
+assert.equal(scoreShapeAnswer({ lng: 116.4, lat: 39.9 }, shapeForQuestion(304003)!).correctness, "no");
+assert.equal(scoreCountryAnswer({ lng: 77.2, lat: 28.6 }, { lng: 0, lat: 0 }, "India").points, 1000);
+assert.notEqual(scoreCountryAnswer({ lng: 67.0, lat: 24.86 }, { lng: 0, lat: 0 }, "India").correctness, "yes");
+step("točkovanje v Aziji");
 
 const anna = await register("ana");
 const bor = await register("bor");
@@ -163,7 +174,7 @@ assert.ok(guessBoard.some((entry: { name: string }) => entry.name === bor.userna
 step("Ugotovi državo na lestvici");
 
 // Celine: vprašanja, lestvice, napake in naloge so ločene po celini
-const invalidContinent = await call("/quiz/games", { token: anna.token, body: { mode: "capitals", continent: "asia" } });
+const invalidContinent = await call("/quiz/games", { token: anna.token, body: { mode: "capitals", continent: "antarctica" } });
 assert.equal(invalidContinent.status, 400);
 const naCapitals = (await call("/quiz/games", { token: anna.token, body: { mode: "capitals", continent: "north_america" } })).data;
 assert.equal(naCapitals.continent, "north_america");
@@ -248,6 +259,39 @@ assert.equal(naAnalytics.summary.answered, 0);
 assert.equal(naAnalytics.categories.length, 0);
 assert.ok(naAnalytics.students.every((row: { inactive: boolean }) => row.inactive));
 step("analitika razreda za učitelja");
+
+// Azija: igre, lestvice, napake, Ugotovi državo in razredna naloga so ločene od drugih celin
+const goran = await register("goran");
+const asiaCapitals = (await call("/quiz/games", { token: goran.token, body: { mode: "capitals", continent: "asia" } })).data;
+assert.equal(asiaCapitals.continent, "asia");
+assert.ok(asiaCapitals.questions.every((q: { id: number }) => q.id >= 300000 && q.id < 400000));
+const asiaSummary = await play(goran.token, asiaCapitals, (id) => coordinates.get(id)!);
+assert.equal(asiaSummary.score, 10000);
+assert.equal(asiaSummary.isPersonalBest, true);
+const asiaBoard = (await call("/leaderboard?mode=capitals&continent=asia&period=week")).data;
+const europeBoard = (await call("/leaderboard?mode=capitals&continent=europe&period=week")).data;
+assert.ok(asiaBoard.some((entry: { name: string }) => entry.name === goran.username));
+assert.ok(!europeBoard.some((entry: { name: string }) => entry.name === goran.username));
+const asiaCountries = (await call("/quiz/games", { token: goran.token, body: { mode: "countries", continent: "asia" } })).data;
+await play(goran.token, asiaCountries, () => ({ lng: 15, lat: 46 }));
+const goranStats = (await call("/me/stats", { token: goran.token })).data;
+assert.ok(goranStats.mistakesDueByContinent.asia > 0);
+assert.equal(goranStats.mistakesDueByContinent.europe, 0);
+assert.equal((await call("/quiz/games", { token: goran.token, body: { mode: "mistakes", continent: "europe" } })).status, 409);
+const asiaMistakes = await call("/quiz/games", { token: goran.token, body: { mode: "mistakes", continent: "asia" } });
+assert.equal(asiaMistakes.status, 201);
+assert.ok(asiaMistakes.data.questions.every((q: { id: number }) => q.id >= 300000));
+const asiaGuess = (await call("/country-guess/games", { body: { continent: "asia" } })).data;
+assert.equal(asiaGuess.continent, "asia");
+assert.ok(asiaGuess.questions.every((q: { id: number }) => q.id >= 301 && q.id < 400));
+const asiaAssignment = await call(`/classes/${created.data.id}/assignments`, {
+  token: anna.token,
+  body: { title: "Reke in jezera Azije", topics: ["waters"], questionCount: 5, continent: "asia" },
+});
+assert.equal(asiaAssignment.status, 201, JSON.stringify(asiaAssignment.data));
+const asiaAssignmentGame = (await call("/quiz/games", { token: eva.token, body: { assignmentId: asiaAssignment.data.id } })).data;
+assert.ok(asiaAssignmentGame.questions.every((q: { id: number }) => q.id >= 300000));
+step("Azija: igre, lestvice, napake, Ugotovi državo in naloga");
 
 const stats = (await call("/me/stats", { token: anna.token })).data;
 assert.ok(stats.games >= 3);
