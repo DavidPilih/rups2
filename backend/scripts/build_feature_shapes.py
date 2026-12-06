@@ -1,7 +1,7 @@
 """
 Iz podatkov Natural Earth (javna domena, https://www.naturalearthdata.com) izvleče obliko
 rek, gorstev, nižin, polotokov, morij, jezer in otokov za vprašanja iz seedQuestions.ts,
-seedQuestionsNorthAmerica.ts in seedQuestionsSouthAmerica.ts.
+seedQuestionsNorthAmerica.ts, seedQuestionsSouthAmerica.ts in seedQuestionsAsia.ts.
 
 Rezultat je src/data/featureShapes.geo.json, ki ga uporablja točkovanje na strežniku in
 prikaz pravilnega odgovora na zemljevidu. Skripto je treba pognati samo, ko se spremeni
@@ -31,14 +31,18 @@ SOURCE = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "src" / "data" / "featureShapes.geo.json"
 # Območje, na katerega se oblika obreže, po celini (številke vprašanj: < 100000 Evropa,
-# 1xxxxx Severna Amerika, 2xxxxx Južna Amerika)
+# 1xxxxx Severna Amerika, 2xxxxx Južna Amerika, 3xxxxx Azija)
 EUROPE = box(-45, 27, 70, 82)
 NORTH_AMERICA = box(-180, 0, -10, 85)
 SOUTH_AMERICA = box(-112, -66, -25, 15)
-SEED_FILES = ["seedQuestions.ts", "seedQuestionsNorthAmerica.ts", "seedQuestionsSouthAmerica.ts"]
+# Zahodna meja 25° zajame Rdeče morje, vzhodna 180° Kamčatko in Ohotsko morje
+ASIA = box(25, -12, 180, 82)
+SEED_FILES = ["seedQuestions.ts", "seedQuestionsNorthAmerica.ts", "seedQuestionsSouthAmerica.ts", "seedQuestionsAsia.ts"]
 
 
 def clip_area(question_id):
+    if question_id >= 300000:
+        return ASIA
     if question_id >= 200000:
         return SOUTH_AMERICA
     if question_id >= 100000:
@@ -234,6 +238,57 @@ SOURCES = {
     208008: ("rivers", ["Magdalena"]),
     208009: ("rivers", ["Tocantins"]),
     208010: ("rivers", ["Xingu"]),
+
+    # Azija: relief; Mount Everest (304014) je vrh, zato ostane točkovanje do točke
+    304001: ("regions", ["HIMALAYAS"]),
+    304002: ("regions", ["PLATEAU OF TIBET"]),
+    304003: ("regions", ["GOBI DESERT"]),
+    304004: ("regions", ["ARABIAN PENINSULA"]),
+    304005: ("regions", ["DECCAN PLATEAU"]),
+    304006: ("regions", ["HINDU KUSH"]),
+    304007: ("regions", ["TIAN SHAN"]),
+    304008: ("regions", ["WESTERN SIBERIAN PLAIN"]),
+    304009: ("regions", ["TAKLIMAKAN DESERT"]),
+    304010: ("regions", ["KAMCHATKA PENINSULA"]),
+    304011: ("regions", ["MALAY PENINSULA"]),
+    304012: ("regions", ["GANGES PLAIN"]),
+    304013: ("regions", ["KARAKORAM RA."]),
+    # Azija: morja, zalivi in ožine
+    305001: ("marine", ["Red Sea"]),
+    305002: ("marine", ["Persian Gulf"]),
+    305003: ("marine", ["Arabian Sea"]),
+    305004: ("marine", ["Bay of Bengal"]),
+    305005: ("marine", ["Strait of Malacca"]),
+    305006: ("marine", ["South China Sea"]),
+    305007: ("marine", ["Yellow Sea"]),
+    305008: ("marine", ["Sea of Japan"]),
+    305009: ("marine", ["Sea of Okhotsk"]),
+    # Azija: otoki
+    **{question_id: ("land", []) for question_id in range(306001, 306008)},
+    # Azija: jezera; Kaspijsko jezero je v podatkih morski poligon, Aralsko jezero sta danes dve jezeri
+    307001: ("lakes", ["Lake Baikal"]),
+    307002: ("marine", ["Caspian Sea"]),
+    307003: ("lakes", ["North Aral Sea", "South Aral Sea"]),
+    307004: ("lakes", ["Lake Balkhash"]),
+    307005: ("lakes", ["Dead Sea"]),
+    307006: ("lakes", ["Issyk-Kul"]),
+    # Azija: reke; Jangce je v podatkih razdeljen na dve imeni
+    308001: ("rivers", ["Chang Jiang", "Yangtze"]),
+    308002: ("rivers", ["Huang"]),
+    308003: ("rivers", ["Ganges"]),
+    308004: ("rivers", ["Indus"]),
+    308005: ("rivers", ["Brahmaputra"]),
+    308006: ("rivers", ["Mekong"]),
+    308007: ("rivers", ["Euphrates"]),
+    308008: ("rivers", ["Tigris"]),
+    308009: ("rivers", ["Ob"]),
+    308010: ("rivers", ["Yenisey"]),
+    308011: ("rivers", ["Amur"]),
+    # Azija: regije z obliko
+    311002: ("regions", ["Sundarbans"]),
+    311006: ("regions", ["Vale of Kashmir"]),
+    311007: ("regions", ["Mekong Delta"]),
+    311009: ("regions", ["Fergana Valley"]),
 }
 
 FILES = {
