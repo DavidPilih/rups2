@@ -15,7 +15,7 @@ import {
 
 const useMock = process.env.NEXT_PUBLIC_USE_MOCK_QUESTIONS === 'true';
 const OFFLINE_ERROR = 'Ta možnost potrebuje strežnik. Nastavi NEXT_PUBLIC_USE_MOCK_QUESTIONS=false.';
-const OFFLINE_CONTINENT_ERROR = 'Amerika potrebuje strežnik. Nastavi NEXT_PUBLIC_USE_MOCK_QUESTIONS=false.';
+const OFFLINE_CONTINENT_ERROR = 'Ta celina potrebuje strežnik. Nastavi NEXT_PUBLIC_USE_MOCK_QUESTIONS=false.';
 
 // Brez strežnika delujeta samo prvotna načina z vzorčnimi vprašanji
 const mockGames = new Map<string, { game: QuizGame; score: number; correct: number; answered: number }>();

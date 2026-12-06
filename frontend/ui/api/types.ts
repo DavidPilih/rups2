@@ -112,7 +112,7 @@ export type QuizMode =
 export type LeaderboardMode = Exclude<QuizMode, 'mistakes'> | 'guess_country';
 
 // Celina, na kateri se igra; Srednja Amerika in Karibi spadajo k Severni Ameriki
-export type Continent = 'europe' | 'north_america' | 'south_america';
+export type Continent = 'europe' | 'north_america' | 'south_america' | 'asia';
 export type Difficulty = 'standard' | 'matura';
 export type LeaderboardPeriod = 'week' | 'all';
 

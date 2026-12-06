@@ -1,5 +1,6 @@
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
 import americasGeoData from './americas.geo.json';
+import asiaGeoData from './asia.geo.json';
 import europeGeoData from './europe.geo.json';
 import { requestJson } from './api';
 import type { MapGeoData } from './types';
@@ -70,10 +71,10 @@ const parseMapGeoData = (value: unknown): MapGeoData => {
   return value;
 };
 
-// Evropa in Amerika v enem sloju, da je ob menjavi celine treba zemljevid le premakniti
+// Vse celine v enem sloju, da je ob menjavi celine treba zemljevid le premakniti
 const bundledMapGeoData: MapGeoData = {
   type: 'FeatureCollection',
-  features: [...(europeGeoData as FeatureCollection).features, ...(americasGeoData as FeatureCollection).features],
+  features: [europeGeoData, americasGeoData, asiaGeoData].flatMap((data) => (data as FeatureCollection).features),
 };
 
 export const getBundledMapGeoData = (): MapGeoData => bundledMapGeoData;

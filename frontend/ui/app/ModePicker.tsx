@@ -51,9 +51,11 @@ export function ContinentSwitch({ value, onChange }: ContinentSwitchProps) {
             role="radio"
             aria-checked={value === continent}
             className={styles.segment}
+            aria-label={gameText.continents[continent].name}
             onClick={() => onChange(continent)}
           >
-            {gameText.continents[continent].name}
+            <span className={styles.continentName}>{gameText.continents[continent].name}</span>
+            <span className={styles.continentShort} aria-hidden="true">{gameText.continents[continent].short}</span>
           </button>
         ))}
       </span>

@@ -27,32 +27,40 @@ const INITIAL_VIEW: EuropeMapView = {
 };
 const NOTHING_FILTER: FilterSpecification = ['==', ['get', 'country'], ''];
 
-// Pet barv, razporejenih tako, da sosednje države nimajo enake barve
+// Pet barv, razporejenih tako, da sosednje države nimajo enake barve (tudi azijske ob Rusiji in Turčiji)
 const COUNTRY_COLOR_GROUPS: [string, string[]][] = [
   ['#4bd472', [
     'Albania', 'Cyprus No Mans Area', 'Czechia', 'Finland', 'Iceland', 'Italy', 'Lithuania', 'Netherlands', 'Republic of Serbia', 'Ukraine',
     'Mexico', 'Greenland', 'Nicaragua', 'Haiti', 'Venezuela', 'Chile', 'Paraguay', 'Barbados', 'Saint Lucia', 'Antigua and Barbuda',
     'Aruba', 'Cayman Islands', 'Saint Pierre and Miquelon', 'Bermuda',
+    'China', 'Turkmenistan', 'Bangladesh', 'Cambodia', 'Indonesia', 'Georgia', 'Iraq', 'Israel', 'United Arab Emirates',
+    'Yemen', 'Maldives',
   ]],
   ['#da0468', [
     'Estonia', 'France', 'Greece', 'Hungary', 'Kosovo', 'Malta', 'Norway', 'Poland', 'Portugal', 'Vatican',
     'Guatemala', 'Costa Rica', 'Cuba', 'Ecuador', 'Bolivia', 'Falkland Islands', 'Turks and Caicos Islands', 'Grenada', 'Montserrat',
     'Sint Maarten', 'Southern Patagonian Ice Field',
+    'Mongolia', 'Kazakhstan', 'Baykonur Cosmodrome', 'Tajikistan', 'Pakistan', 'Bhutan', 'Laos', 'Malaysia', 'Taiwan',
+    'Hong Kong S.A.R.', 'Macao S.A.R', 'Armenia', 'Lebanon', 'Jordan', 'Bahrain', 'Qatar', 'Sri Lanka',
   ]],
   ['#d22a04', [
     'Austria', 'Belgium', 'Cyprus', 'Denmark', 'Montenegro', 'Romania', 'Russia', 'Spain', 'Sweden', 'United Kingdom',
     'Canada', 'Dominican Republic', 'Trinidad and Tobago', 'Colombia', 'Argentina', 'Guyana', 'Dominica', 'Anguilla',
     'British Virgin Islands', 'Curaçao', 'Brazilian Island',
+    'Iran', 'Palestine',
   ]],
   ['#3807dc', [
     'Croatia', 'Latvia', 'Luxembourg', 'Moldova', 'Monaco', 'North Macedonia', 'Northern Cyprus', 'San Marino', 'Switzerland', 'Turkey',
     'United States of America', 'Honduras', 'Puerto Rico', 'Brazil', 'The Bahamas', 'Saint Kitts and Nevis', 'Saint Barthelemy',
     'Saint Martin', 'United States Virgin Islands', 'US Naval Base Guantanamo Bay',
+    'Kyrgyzstan', 'Afghanistan', 'Nepal', 'Myanmar', 'Vietnam', 'Brunei', 'Japan', 'South Korea', 'Saudi Arabia',
   ]],
   ['#d89206', [
     'Andorra', 'Belarus', 'Bosnia and Herzegovina', 'Bulgaria', 'Germany', 'Ireland', 'Liechtenstein', 'Slovakia', 'Slovenia',
     'Belize', 'El Salvador', 'Panama', 'Jamaica', 'Peru', 'Uruguay', 'Suriname', 'South Georgia and the Islands',
     'Saint Vincent and the Grenadines',
+    'Uzbekistan', 'India', 'Siachen Glacier', 'Thailand', 'East Timor', 'Singapore', 'Philippines', 'North Korea',
+    'Azerbaijan', 'Syria', 'Kuwait', 'Oman',
   ]],
 ];
 const DEFAULT_COUNTRY_COLOR = '#daa208';
@@ -358,7 +366,7 @@ const createMap = (
     style: mapStyle.url,
     center: view.center,
     zoom: view.zoom,
-    // Manjša povečava, da sta na zaslonu cela Severna ali Južna Amerika
+    // Manjša povečava, da je na zaslonu cela Severna ali Južna Amerika oziroma Azija
     minZoom: 1.5,
     maxZoom: 10,
     dragPan: true,

@@ -135,10 +135,10 @@ const currentCountry = (game: MockGame, questionId: number): MockCountry => {
   return country;
 };
 
-// Vzorčni podatki so samo za Evropo; Amerika potrebuje strežnik
+// Vzorčni podatki so samo za Evropo; druge celine potrebujejo strežnik
 export const createMockCountryGuessGame = async (continent: Continent = "europe"): Promise<CountryGuessGame> => {
   if (continent !== "europe") {
-    throw new Error("Amerika potrebuje strežnik. Nastavi NEXT_PUBLIC_USE_MOCK_QUESTIONS=false.");
+    throw new Error("Ta celina potrebuje strežnik. Nastavi NEXT_PUBLIC_USE_MOCK_QUESTIONS=false.");
   }
   const id = String(++lastMockGameId);
   const countries = shuffled(MOCK_COUNTRIES).slice(0, QUESTIONS_PER_GAME);

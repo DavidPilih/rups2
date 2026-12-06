@@ -79,12 +79,19 @@ const continentModeDescriptions: Record<Continent, Partial<Record<QuizMode, stri
     capitals: 'Prestolnice vseh 12 držav; pri Boliviji šteje tudi Sucre.',
     regions: 'Lok krčenja Amazonije, litijev trikotnik, Itaipú, Chuquicamata …',
   },
+  asia: {
+    capitals: 'Prestolnice od Tbilisija do Tokia in od Astane do Džakarte.',
+    countries: 'Rusija in Turčija sta pri Evropi. Klik mora pasti znotraj meja države.',
+    regions: 'Ghawar, Sundarbani, jez Treh sotesk, Šenžen, Ferganska dolina …',
+  },
 };
 
-const continents: Record<Continent, { name: string; description: string }> = {
-  europe: { name: 'Evropa', description: 'Od Islandije do Urala in Kavkaza' },
-  north_america: { name: 'Severna Amerika', description: 'Z Mehiko, Srednjo Ameriko in Karibi' },
-  south_america: { name: 'Južna Amerika', description: 'Od Kolumbije do Ognjene zemlje' },
+// short: krajše ime za stikalo celin na telefonu
+const continents: Record<Continent, { name: string; short: string; description: string }> = {
+  europe: { name: 'Evropa', short: 'Evropa', description: 'Od Islandije do Urala in Kavkaza' },
+  north_america: { name: 'Severna Amerika', short: 'S. Amerika', description: 'Z Mehiko, Srednjo Ameriko in Karibi' },
+  south_america: { name: 'Južna Amerika', short: 'J. Amerika', description: 'Od Kolumbije do Ognjene zemlje' },
+  asia: { name: 'Azija', short: 'Azija', description: 'Od Kavkaza in Arabije do Japonske; Rusija in Turčija sta pri Evropi' },
 };
 
 const categoryNames: Record<string, string> = {
@@ -101,9 +108,9 @@ const categoryNames: Record<string, string> = {
 
 export const gameText = {
   metadata: {
-    title: 'Meridiani | Geografija Evrope in Amerike',
+    title: 'Meridiani | Geografija Evrope, Amerike in Azije',
     description:
-      'Vadi geografijo Evrope, Severne in Južne Amerike na zemljevidu: prestolnice, relief, reke, morja in regije. Za srednješolce in maturante.',
+      'Vadi geografijo Evrope, Severne in Južne Amerike ter Azije na zemljevidu: prestolnice, relief, reke, morja in regije. Za srednješolce in maturante.',
   },
   modeTexts,
   categoryNames,
@@ -226,7 +233,7 @@ export const gameText = {
     steps: [
       {
         title: 'Izberi celino, način in težavnost.',
-        description: 'Evropa, Severna ali Južna Amerika. Običajno ima namige in nima časovne omejitve. Matura je brez namigov, s 25 s na vprašanje in strožjim točkovanjem.',
+        description: 'Evropa, Severna ali Južna Amerika ali Azija. Običajno ima namige in nima časovne omejitve. Matura je brez namigov, s 25 s na vprašanje in strožjim točkovanjem.',
       },
       {
         title: 'Klikni in oddaj.',
