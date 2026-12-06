@@ -4,7 +4,7 @@ import { db } from "../db/index.js";
 import { countryGuessGames, countryGuessRounds, guessCountries } from "../db/schema.js";
 import { optionalAuth } from "../auth.js";
 import { countryGuessScore, isAcceptedCountryName } from "../countryGuess.js";
-import { DEFAULT_CONTINENT, isContinent } from "../gameModes.js";
+import { CONTINENTS, DEFAULT_CONTINENT, isContinent } from "../gameModes.js";
 import { saveResult } from "../results.js";
 
 const QUESTIONS_PER_GAME = 10;
@@ -90,7 +90,7 @@ countryGuessRouter.post("/games", async (req, res) => {
   const userId: string | null = res.locals.userId;
   const { continent = DEFAULT_CONTINENT } = (req.body ?? {}) as Record<string, unknown>;
   if (!isContinent(continent)) {
-    res.status(400).json({ error: "Parameter continent mora biti europe, north_america ali south_america" });
+    res.status(400).json({ error: `Parameter continent mora biti ena od: ${CONTINENTS.join(", ")}` });
     return;
   }
   const result = await db.transaction(async (tx) => {

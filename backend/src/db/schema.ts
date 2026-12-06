@@ -36,7 +36,7 @@ export const users = pgTable(
 );
 
 // Celina, na kateri leži odgovor; vsak način igre deluje za vsako celino posebej
-export const continent = pgEnum("continent", ["europe", "north_america", "south_america"]);
+export const continent = pgEnum("continent", ["europe", "north_america", "south_america", "asia"]);
 
 export const questionCategory = pgEnum("question_category", [
   "capitals",
@@ -65,7 +65,7 @@ export const questions = pgTable("questions", {
   // Pravilni odgovor, ki ga API razkrije šele po oddanem odgovoru
   lng: doublePrecision("lng").notNull(),
   lat: doublePrecision("lat").notNull(),
-  // Ime v europe.geo.json ali americas.geo.json, nastavljeno samo, ko je odgovor država
+  // Ime v europe.geo.json, americas.geo.json ali asia.geo.json, nastavljeno samo, ko je odgovor država
   country: text("country"),
 });
 
@@ -74,7 +74,7 @@ export const guessCountries = pgTable("guess_countries", {
   id: integer("id").primaryKey(),
   name: text("name").notNull(),
   continent: continent("continent").notNull().default("europe"),
-  // Imena v europe.geo.json ali americas.geo.json, nekatere države so tam razdeljene na več delov
+  // Imena v europe.geo.json, americas.geo.json ali asia.geo.json, nekatere države so tam razdeljene na več delov
   mapCountries: text("map_countries").array().notNull(),
   // Druga sprejeta imena poleg name
   aliases: text("aliases").array().notNull().default(sql`'{}'::text[]`),

@@ -3,6 +3,7 @@ import { db, pool } from "./index.js";
 import { guessCountries, questions } from "./schema.js";
 import { seedGuessCountries } from "./seedGuessCountries.js";
 import { seedQuestions as europeQuestions } from "./seedQuestions.js";
+import { seedQuestionsAsia } from "./seedQuestionsAsia.js";
 import { seedQuestionsNorthAmerica } from "./seedQuestionsNorthAmerica.js";
 import { seedQuestionsSouthAmerica } from "./seedQuestionsSouthAmerica.js";
 
@@ -11,6 +12,7 @@ const seedQuestions = [
   ...europeQuestions.map((question) => ({ ...question, continent: question.continent ?? ("europe" as const) })),
   ...seedQuestionsNorthAmerica,
   ...seedQuestionsSouthAmerica,
+  ...seedQuestionsAsia,
 ];
 const guessCountries_ = seedGuessCountries.map((country) => ({ ...country, continent: country.continent ?? ("europe" as const) }));
 

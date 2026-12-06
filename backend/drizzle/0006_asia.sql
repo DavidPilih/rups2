@@ -1,0 +1,1 @@
+ALTER TYPE "public"."continent" ADD VALUE 'asia';

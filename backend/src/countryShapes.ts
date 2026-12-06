@@ -14,11 +14,11 @@ interface GeoData {
   }[];
 }
 
-// Obe datoteki imata enako obliko; Amerika je v ločeni datoteki, ker je poenostavljena
+// Vse datoteke imajo enako obliko; Amerika in Azija sta v ločenih datotekah, ker sta poenostavljeni
 const readGeoData = (file: string): GeoData =>
   JSON.parse(readFileSync(new URL(`./data/${file}`, import.meta.url), "utf8"));
 
-const features = [...readGeoData("europe.geo.json").features, ...readGeoData("americas.geo.json").features];
+const features = ["europe.geo.json", "americas.geo.json", "asia.geo.json"].flatMap((file) => readGeoData(file).features);
 
 const shapes = new Map<string, Polygon[]>();
 for (const { properties, geometry } of features) {
@@ -31,7 +31,7 @@ for (const { properties, geometry } of features) {
 const countryPolygons = (country: string) => {
   const polygons = shapes.get(country);
   if (!polygons) {
-    throw new Error(`Država ${country} nima obrisa v europe.geo.json ali americas.geo.json`);
+    throw new Error(`Država ${country} nima obrisa v europe.geo.json, americas.geo.json ali asia.geo.json`);
   }
   return polygons;
 };

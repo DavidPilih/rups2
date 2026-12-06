@@ -161,7 +161,7 @@ classesRouter.post("/:classId/assignments", async (req, res) => {
   const { title, topics, questionCount, continent = DEFAULT_CONTINENT } = (req.body ?? {}) as Record<string, unknown>;
   const selected = Array.isArray(topics) ? [...new Set(topics)].map(assignmentTopic) : [];
   if (!isContinent(continent)) {
-    res.status(400).json({ error: "Celina mora biti europe, north_america ali south_america" });
+    res.status(400).json({ error: `Celina mora biti ena od: ${CONTINENTS.join(", ")}` });
     return;
   }
   if (typeof title !== "string" || !title.trim() || title.trim().length > MAX_NAME_LENGTH ||

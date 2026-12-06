@@ -3,7 +3,7 @@ import { Router } from "express";
 import { optionalAuth } from "../auth.js";
 import { db } from "../db/index.js";
 import { classMembers, type Difficulty, type GameMode } from "../db/schema.js";
-import { DEFAULT_CONTINENT, isContinent, isLeaderboardMode } from "../gameModes.js";
+import { CONTINENTS, DEFAULT_CONTINENT, isContinent, isLeaderboardMode } from "../gameModes.js";
 import { leaderboard, playerRank, type Period } from "../results.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,7 +29,7 @@ leaderboardRouter.get("/", optionalAuth, async (req, res) => {
     return;
   }
   if (!isContinent(continent)) {
-    res.status(400).json({ error: "Parameter continent mora biti europe, north_america ali south_america" });
+    res.status(400).json({ error: `Parameter continent mora biti ena od: ${CONTINENTS.join(", ")}` });
     return;
   }
   if (difficulty !== "standard" && difficulty !== "matura") {

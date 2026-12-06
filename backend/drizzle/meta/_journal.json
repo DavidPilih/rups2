@@ -43,6 +43,13 @@
       "when": 1796550886495,
       "tag": "0005_continents",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796585603935,
+      "tag": "0006_asia",
+      "breakpoints": true
     }
   ]
 }

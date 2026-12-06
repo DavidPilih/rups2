@@ -18,6 +18,7 @@ import {
 } from "../db/schema.js";
 import { shapeForQuestion } from "../featureShapes.js";
 import {
+  CONTINENTS,
   DEFAULT_CONTINENT,
   isContinent,
   isQuizMode,
@@ -230,7 +231,7 @@ quizRouter.post("/games", async (req, res) => {
   } else {
     if (!isQuizMode(requestedMode) || !isDifficulty(requestedDifficulty) || !isContinent(requestedContinent)) {
       res.status(400).json({
-        error: "Telo zahteve mora vsebovati veljaven mode, difficulty (standard ali matura) in continent (europe, north_america ali south_america)",
+        error: `Telo zahteve mora vsebovati veljaven mode, difficulty (standard ali matura) in continent (${CONTINENTS.join(", ")})`,
       });
       return;
     }
