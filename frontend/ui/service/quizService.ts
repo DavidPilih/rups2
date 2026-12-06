@@ -106,5 +106,6 @@ export const leaveClass = useMock ? offline : api.leaveClass;
 export const getClassAssignments = useMock ? offline : api.getClassAssignments;
 export const createClassAssignment = useMock ? offline : api.createClassAssignment;
 export const getAssignmentResults = useMock ? offline : api.getAssignmentResults;
+export const getClassAnalytics = useMock ? offline : api.getClassAnalytics;
 export const createChallenge = useMock ? offline : api.createChallenge;
 export const getChallenge = useMock ? offline : api.getChallenge;

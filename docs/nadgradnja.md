@@ -75,7 +75,7 @@ Trde barve v CSS modulih komponent so zamenjane z žetoni (`var(--color-*)` in `
 
 ## 8. Testiranje
 
-- `backend/scripts/smoke-test.ts` (`npm run test:smoke`) preveri celoten potek: točkovanje do reke in gorstva, shranjen rezultat in lestvico, ponavljanje napak, maturitetni način in zaščito igre, razred, izziv, Ugotovi državo na lestvici, statistiko in celine (razdelek 10.8).
+- `backend/scripts/smoke-test.ts` (`npm run test:smoke`) preveri celoten potek: točkovanje do reke in gorstva, shranjen rezultat in lestvico, ponavljanje napak, maturitetni način in zaščito igre, razred, izziv, Ugotovi državo na lestvici, statistiko, celine (razdelek 10.8) in analitiko razreda (razdelek 11.5).
 - Frontend: `tsc`, `eslint` in `next build` brez napak; potek je bil ročno preverjen v brskalniku na namizju (1440 × 900) in telefonu (390 × 844) v svetlem in temnem načinu.
 
 ## 9. Migracija
@@ -289,3 +289,77 @@ V brskalniku je bilo preverjeno:
 4. Napiši seed datoteko z novim obsegom številk (npr. 300000) in jo dodaj v `seed.ts` in `SEED_FILES` v `build_feature_shapes.py`.
 5. V `build_feature_shapes.py` dodaj okvir celine v `clip_area` in vire oblik, nato skripto poženi znova.
 6. Dodaj barve novih držav v `COUNTRY_COLOR_GROUPS`.
+
+## 11. Analitika razreda za učitelja
+
+### 11.1 Namen in obseg
+
+Pred tem je učitelj videl samo rezultate posamezne razredne naloge. Analitika pokaže cel razred: kako dijaki obvladajo posamezne kategorije, katera vprašanja so najtežja, kako redno vadijo in kdo zaostaja. Utemeljitev z vidika ciljne skupine je v `docs/srednjesolci.md` (»Učitelj: podpora namesto nadzora«).
+
+Odločitve:
+
+- **Štejejo vse dokončane igre na zemljevidu**, ki so jih odigrali člani razreda: proste igre, razredne naloge, izzivi in ponavljanje napak. Igre razrednih nalog niso v `game_results` (ne gredo na lestvico), zato analitika bere iz `quiz_games` in `quiz_answers`, ne iz `game_results`.
+- **Ugotovi državo ni vključen**, ker nima vprašanj po kategorijah in ne razdalje klika.
+- **Lastnik razreda ni med dijaki**, da učiteljeve preizkusne igre ne popačijo povprečja.
+- **Štejejo tudi igre pred vstopom v razred**: pomembno je znanje dijaka, ne trenutek, ko je vpisal kodo.
+- Nedokončane igre niso štete (enako kot pri rezultatih naloge).
+- Nova migracija ni potrebna, vsi podatki so že v bazi.
+
+### 11.2 API
+
+```http
+GET /api/classes/:classId/analytics?continent=south_america
+Authorization: Bearer <žeton lastnika razreda>
+```
+
+| Status | Kdaj |
+| --- | --- |
+| 200 | Lastnik razreda |
+| 400 | Neveljavna celina (prazen ali izpuščen parameter pomeni vse celine) |
+| 403 | Član razreda, ki ni lastnik |
+| 404 | Razred ne obstaja ali uporabnik ni član (ne izda, da razred obstaja) |
+
+Odgovor:
+
+| Polje | Vsebina |
+| --- | --- |
+| `continent` | Izbrana celina ali `null` za vse |
+| `rules` | Pragovi `inactiveDays` (7), `belowAveragePoints` (15), `minAnswersPerQuestion` (3), da jih frontend prikaže brez podvajanja |
+| `summary` | `students`, `activeThisWeek`, `games`, `answered`, `accuracy` (delež pravilnih odgovorov v %) |
+| `categories` | Za vsako kategorijo `answered`, `correct`, `partial`, `accuracy`; od najslabše |
+| `hardestQuestions` | 10 vprašanj z najmanjšim deležem pravilnih in vsaj 3 odgovori; tudi `medianDistanceKm` |
+| `weekly` | Zadnjih 8 tednov (od ponedeljka, po slovenskem času): `games` in `students`; tedni brez iger imajo 0 |
+| `students` | `username`, `games`, `answered`, `accuracy`, `lastPlayedAt`, `weakestCategory` (vsaj 3 odgovori), `inactive`, `belowAverage` |
+
+### 11.3 Izvedba
+
+- `backend/src/analytics.ts`: vse poizvedbe imajo skupen del (CTE `members` → `games` → `answers`), ki ga filter celine omeji na enem mestu. Pet poizvedb teče vzporedno (`Promise.all`).
+- Tedni brez iger dobijo vrstico z `generate_series`, da graf vedno pokaže 8 stolpcev.
+- Mediana razdalje (`percentile_cont(0.5)`) je pri vprašanjih boljša od povprečja, ker en klik na drugi celini ne pokvari vrednosti.
+- Najmanjše število odgovorov (3) prepreči, da bi eno vprašanje z enim zgrešenim klikom pristalo na vrhu z 0 %.
+- Oznaka »pod povprečjem« pomeni delež pravilnih vsaj 15 odstotnih točk pod povprečjem razreda; »neaktiven« pomeni brez dokončane igre 7 dni ali nikoli.
+- Ruta: `GET /:classId/analytics` v `backend/src/routes/classes.ts`, preverjanje lastništva z obstoječim `memberClass`.
+
+### 11.4 Frontend
+
+| Datoteka | Sprememba |
+| --- | --- |
+| `ui/app/ClassAnalytics.tsx` | Nova komponenta: filter celine, štiri ključne številke, graf aktivnosti po tednih, kategorije, tabela najtežjih vprašanj, tabela dijakov z oznakama |
+| `ui/app/ProfileDialog.tsx` | Gumb »Analitika« pri razredih, ki jih ima uporabnik v lasti; pod razredom je odprt en pogled (naloge ali analitika) |
+| `ui/app/gameText.ts` | Besedila `analytics` |
+| `ui/app/ui.module.css` | Barvne vrstice kategorij (zelena, rumena, rdeča), oznaki `badgeWarning` in `badgeDanger`, vodoravno pomikanje tabel na telefonu (`tableScroll`) |
+| `ui/api/types.ts`, `apiQuizService.ts`, `service/quizService.ts` | Tip `ClassAnalytics` in klic `getClassAnalytics` |
+
+Grafi so izrisani s SVG in CSS kot v profilu, brez nove knjižnice. Vse barve so žetoni `--color-*`, zato analitika deluje tudi v temnem načinu.
+
+### 11.5 Testiranje
+
+Nov sklop smoke testa »analitika razreda za učitelja«: trije dijaki odigrajo isti izziv (Bor in Eva napačno, Dana pravilno), zato ima vsako vprašanje tri odgovore. Test preveri:
+
+- 403 za člana, 404 za nečlana, 400 za neveljavno celino;
+- povzetek (3 dijaki, 3 igre, 30 odgovorov, 33 % pravilnih), da lastnik ni med dijaki in da Borova nedokončana naloga ni šteta;
+- kategorije, 10 najtežjih vprašanj s po tremi odgovori, 8 tednov aktivnosti;
+- oznake dijakov (Bor pod povprečjem, Dana ne) in najšibkejšo kategorijo;
+- filter celine (za Severno Ameriko ni odgovorov, vsi dijaki so neaktivni).
+
+Rezultat: vseh 14 sklopov uspe. Backend je brez napak v `tsc`, frontend v `eslint` in `next build`.

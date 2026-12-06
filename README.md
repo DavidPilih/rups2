@@ -14,6 +14,7 @@ Učna igra iz geografije Evrope, Severne in Južne Amerike za srednješolce in m
 | Maturitetni način | Brez namigov, 25 s na vprašanje (preverja tudi strežnik), strožje točkovanje, ločena lestvica |
 | Moje napake | Ponavljanje z razmikom (Leitnerjev sistem): zgrešena vprašanja se vračajo po 1, 3, 7, 14 in 30 dneh |
 | Razredi | Učitelj ustvari razred, deli kodo, člani vidijo razredno lestvico |
+| Analitika razreda | Učitelj vidi šibke kategorije razreda, najtežja vprašanja, aktivnost po tednih in dijake, ki zaostajajo ali ne igrajo |
 | Izziv prijatelju | Povezava `?izziv=...` z enakimi vprašanji in primerjavo rezultatov |
 | UI/UX | Odrasel ton besedil brez emojijev, temni način, prilagoditev za telefon |
 | Severna in Južna Amerika | Stikalo celine pri izbiri načina; vsi načini, lestvice, napake, izzivi in razredne naloge delujejo za vsako celino posebej (226 novih vprašanj, 28 držav za Ugotovi državo) |

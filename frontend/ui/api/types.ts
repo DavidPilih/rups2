@@ -143,6 +143,38 @@ export interface ClassAssignmentResults {
   questions: { id: number; prompt: string; answered: number; correct: number; partial: number }[];
 }
 
+export interface ClassAnalytics {
+  // null pomeni vse celine
+  continent: Continent | null;
+  rules: { inactiveDays: number; belowAveragePoints: number; minAnswersPerQuestion: number };
+  summary: { students: number; activeThisWeek: number; games: number; answered: number; accuracy: number | null };
+  categories: { category: string; answered: number; correct: number; partial: number; accuracy: number }[];
+  hardestQuestions: {
+    id: number;
+    prompt: string;
+    category: string;
+    continent: Continent;
+    answered: number;
+    correct: number;
+    partial: number;
+    accuracy: number;
+    medianDistanceKm: number | null;
+  }[];
+  // Zadnjih osem tednov, od najstarejšega do tekočega; week je ponedeljek (YYYY-MM-DD)
+  weekly: { week: string; games: number; students: number }[];
+  students: {
+    userId: string;
+    username: string;
+    games: number;
+    answered: number;
+    accuracy: number | null;
+    lastPlayedAt: string | null;
+    weakestCategory: { category: string; accuracy: number } | null;
+    inactive: boolean;
+    belowAverage: boolean;
+  }[];
+}
+
 export interface QuizQuestion extends Question {
   category: string;
 }

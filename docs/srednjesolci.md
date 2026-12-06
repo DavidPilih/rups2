@@ -39,6 +39,21 @@ Za utemeljitev uporabljamo **teorijo samodeterminacije** (Self-Determination The
 - **Izziv prijatelju**: po igri ustvariš povezavo, prijatelj odigra *ista* vprašanja in rezultata se primerjata. Enaka vprašanja zagotovijo pošteno primerjavo, deljenje prek sistemskega menija na telefonu (Web Share API) pa ustreza temu, kako mladostniki dejansko komunicirajo.
 - **Tedenska lestvica** se vsak ponedeljek začne znova, zato ima tudi nov igralec možnost priti na vrh. Pri trajni lestvici bi prvi igralci za vedno zasedli vrh, kar druge demotivira.
 
+### Učitelj: podpora namesto nadzora
+
+Srednješolec vadi večinoma sam, doma in na telefonu, zato učitelj brez podatkov ne ve, kje razred potrebuje razlago. **Analitika razreda** (`ClassAnalytics.tsx`, `backend/src/analytics.ts`) mu pokaže:
+
+- **kategorije razreda** od najslabše do najboljše, da uro ponavljanja nameni temu, kar razredu dejansko ne gre (na primer rekam namesto prestolnicam);
+- **najtežja vprašanja** z mediano razdalje klika, ki loči »skoraj zadel« od »sploh ne ve, kje je«;
+- **aktivnost po tednih**, ki pokaže, ali dijaki vadijo tudi pred testom ali samo, ko dobijo nalogo;
+- **dijake**, ki ne igrajo ali močno zaostajajo za povprečjem, da jim lahko pomaga, preden dobijo slabo oceno.
+
+Odločitve z vidika motivacije in zasebnosti:
+
+- Analitiko vidi **samo učitelj** (lastnik razreda). Dijaki ne vidijo oznak »neaktiven« ali »pod povprečjem« drug pri drugem, ker bi javno označevanje šibkejših škodilo njihovemu občutku kompetentnosti in povezanosti.
+- Učitelj vidi samo igre **članov svojega razreda**, ne pa tudi tega, kaj so dijaki počeli zunaj igre.
+- Oznake so podlaga za pogovor, ne za oceno: prag je opisan v vmesniku, da učitelj ve, kaj pomenijo.
+
 ### Kaj smo zavestno opustili
 
 - Emojiji na karticah, nazivi »Raziskovalec« in pretirane pohvale (»Odlično!«): za mladostnike delujejo otročje in pokroviteljsko (to naj potrdi uporabniški test v poglavju 4).

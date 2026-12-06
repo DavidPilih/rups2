@@ -210,6 +210,45 @@ assert.equal(assignmentGame.continent, "north_america");
 assert.ok(assignmentGame.questions.every((q: { id: number }) => q.id >= 100000 && q.id < 200000));
 step("Ugotovi državo in razredna naloga za Ameriko");
 
+// Analitika razreda: Bor je izziv odigral napačno, Dana pravilno in Eva napačno, zato ima vsako
+// vprašanje tri odgovore (en pravilen). Učiteljica Ana ni med dijaki, Borova nedokončana naloga ne šteje.
+const dana = await register("dana");
+const eva = await register("eva");
+for (const member of [dana, eva]) {
+  await call("/classes/join", { token: member.token, body: { code: created.data.code } });
+  const game = (await call("/quiz/games", { token: member.token, body: { challengeId: challenge.data.id } })).data;
+  await play(member.token, game, member === dana ? (id) => coordinates.get(id)! : () => ({ lng: 0, lat: 0 }));
+}
+const analyticsPath = `/classes/${created.data.id}/analytics`;
+assert.equal((await call(analyticsPath, { token: bor.token })).status, 403);
+assert.equal((await call(analyticsPath, { token: cene.token })).status, 404);
+assert.equal((await call(`${analyticsPath}?continent=mars`, { token: anna.token })).status, 400);
+const analytics = await call(analyticsPath, { token: anna.token });
+assert.equal(analytics.status, 200, JSON.stringify(analytics.data));
+assert.deepEqual(analytics.data.summary, { students: 3, activeThisWeek: 3, games: 3, answered: 30, accuracy: 33 });
+assert.deepEqual(
+  analytics.data.categories.map(({ category, answered, correct }: { category: string; answered: number; correct: number }) => [category, answered, correct]),
+  [["capitals", 30, 10]],
+);
+assert.equal(analytics.data.hardestQuestions.length, 10);
+assert.ok(analytics.data.hardestQuestions.every((q: { answered: number; accuracy: number }) => q.answered === 3 && q.accuracy === 33));
+assert.equal(analytics.data.weekly.length, 8);
+assert.deepEqual({ ...analytics.data.weekly.at(-1), week: undefined }, { week: undefined, games: 3, students: 3 });
+const student = (name: string) => analytics.data.students.find((row: { username: string }) => row.username === name);
+assert.equal(student(anna.username), undefined);
+assert.equal(student(bor.username).games, 1);
+assert.equal(student(bor.username).belowAverage, true);
+assert.equal(student(bor.username).inactive, false);
+assert.deepEqual(student(bor.username).weakestCategory, { category: "capitals", accuracy: 0 });
+assert.equal(student(dana.username).accuracy, 100);
+assert.equal(student(dana.username).belowAverage, false);
+const naAnalytics = (await call(`${analyticsPath}?continent=north_america`, { token: anna.token })).data;
+assert.equal(naAnalytics.summary.students, 3);
+assert.equal(naAnalytics.summary.answered, 0);
+assert.equal(naAnalytics.categories.length, 0);
+assert.ok(naAnalytics.students.every((row: { inactive: boolean }) => row.inactive));
+step("analitika razreda za učitelja");
+
 const stats = (await call("/me/stats", { token: anna.token })).data;
 assert.ok(stats.games >= 3);
 assert.equal(stats.streakDays, 1);

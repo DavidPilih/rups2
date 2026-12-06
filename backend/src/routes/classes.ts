@@ -4,7 +4,8 @@ import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { db } from "../db/index.js";
 import { classAssignments, classes, classMembers, questions, quizAnswers, quizGames, type Question } from "../db/schema.js";
-import { DEFAULT_CONTINENT, isContinent, isQuizMode, QUIZ_MODE_CATEGORIES } from "../gameModes.js";
+import { classAnalytics } from "../analytics.js";
+import { CONTINENTS, DEFAULT_CONTINENT, isContinent, isQuizMode, QUIZ_MODE_CATEGORIES } from "../gameModes.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Brez znakov, ki se jih da zamenjati (0/O, 1/I/L), ker kodo pogosto prepišejo s table
@@ -193,6 +194,26 @@ classesRouter.post("/:classId/assignments", async (req, res) => {
     .values({ classId: schoolClass.id, title: title.trim(), continent, questionIds })
     .returning({ id: classAssignments.id, title: classAssignments.title, continent: classAssignments.continent });
   res.status(201).json({ ...assignment, questionCount, completed: false });
+});
+
+// Analitika razreda za učitelja: šibke kategorije, najtežja vprašanja, aktivnost in dijaki
+classesRouter.get("/:classId/analytics", async (req, res) => {
+  const userId: string = res.locals.userId;
+  const schoolClass = await memberClass(req.params.classId, userId);
+  if (!schoolClass) {
+    res.status(404).json({ error: "Razred ne obstaja" });
+    return;
+  }
+  if (schoolClass.ownerId !== userId) {
+    res.status(403).json({ error: "Analitiko lahko vidi samo lastnik razreda" });
+    return;
+  }
+  const { continent } = req.query;
+  if (continent !== undefined && continent !== "" && !isContinent(continent)) {
+    res.status(400).json({ error: `Celina mora biti ena od: ${CONTINENTS.join(", ")}` });
+    return;
+  }
+  res.json(await classAnalytics(schoolClass.id, userId, isContinent(continent) ? continent : null));
 });
 
 classesRouter.get("/:classId/assignments/:assignmentId/results", async (req, res) => {

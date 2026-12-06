@@ -57,6 +57,7 @@ API je na voljo na `http://localhost:8080/api`.
 | `POST /api/quiz/games/:id/finish` | Konča igro in vrne povzetek: osebni rekord, mesto na tedenski lestvici |
 | `GET /api/me/stats` | Osebna statistika prijavljenega igralca |
 | `GET/POST /api/classes`, `POST /api/classes/join`, `DELETE /api/classes/:id/membership` | Razredi s kodo |
+| `GET /api/classes/:id/analytics?continent=` | Analitika razreda za lastnika: šibke kategorije, najtežja vprašanja, aktivnost po tednih, dijaki. Brez `continent` za vse celine |
 | `POST /api/challenges`, `GET /api/challenges/:id` | Izziv prijatelju iz dokončane igre |
 | `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 naključnimi državami |
 | `POST /api/country-guess/games/:id/guess` | Preveri odgovor za trenutno državo, ime razkrije šele pri pravilnem odgovoru |

@@ -1,8 +1,10 @@
 import { requestJson } from './api';
 import type {
   Challenge,
+  ClassAnalytics,
   ClassAssignment,
   ClassAssignmentResults,
+  Continent,
   LeaderboardQuery,
   LeaderboardResult,
   LngLat,
@@ -116,6 +118,10 @@ export const createClassAssignment = async (classId: string, assignment: NewClas
 export const getAssignmentResults = async (classId: string, assignmentId: string): Promise<ClassAssignmentResults> =>
   expect(await requestJson(`${assignmentsPath(classId)}/${encodeURIComponent(assignmentId)}/results`),
     (data) => Array.isArray(data.questions) && typeof data.submitted === 'number', 'assignment results');
+
+export const getClassAnalytics = async (classId: string, continent: Continent | null): Promise<ClassAnalytics> =>
+  expect(await requestJson(`/classes/${encodeURIComponent(classId)}/analytics${continent ? `?continent=${continent}` : ''}`),
+    (data) => Array.isArray(data.students) && Array.isArray(data.categories), 'class analytics');
 
 export const createChallenge = async (gameId: string): Promise<{ id: string }> =>
   expect(await post('/challenges', { gameId }), (data) => typeof data.id === 'string', 'challenge');

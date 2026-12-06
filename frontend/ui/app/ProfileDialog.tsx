@@ -5,6 +5,7 @@ import { Modal } from '@meridiani/components';
 import type { AuthUser, ClassAssignment, Continent, PlayerStats, SchoolClass } from '@/api/types';
 import { createClass, getPlayerStats, joinClass, leaveClass } from '@/service/quizService';
 import AppLoadingSpinner from './AppLoadingSpinner';
+import ClassAnalytics from './ClassAnalytics';
 import ClassAssignments from './ClassAssignments';
 import { CONTINENTS } from './continents';
 import { continentName, gameText, modeWithContinent } from './gameText';
@@ -61,7 +62,8 @@ function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistak
   const [joinCode, setJoinCode] = useState('');
   const [className, setClassName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [assignmentsClassId, setAssignmentsClassId] = useState<string | null>(null);
+  // Pod razredom je odprt največ en pogled: naloge ali analitika (samo za lastnika)
+  const [openPanel, setOpenPanel] = useState<{ classId: string; kind: 'assignments' | 'analytics' } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const id = useId();
 
@@ -266,14 +268,22 @@ function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistak
                     <div className={styles.muted}>{text.members(schoolClass.memberCount)}</div>
                   </div>
                   <div className={styles.classActions}>
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      aria-expanded={assignmentsClassId === schoolClass.id}
-                      onClick={() => setAssignmentsClassId(assignmentsClassId === schoolClass.id ? null : schoolClass.id)}
-                    >
-                      Naloge
-                    </button>
+                    {(['assignments', 'analytics'] as const)
+                      .filter((kind) => kind === 'assignments' || schoolClass.isOwner)
+                      .map((kind) => {
+                        const isOpen = openPanel?.classId === schoolClass.id && openPanel.kind === kind;
+                        return (
+                          <button
+                            key={kind}
+                            type="button"
+                            className={styles.secondaryButton}
+                            aria-expanded={isOpen}
+                            onClick={() => setOpenPanel(isOpen ? null : { classId: schoolClass.id, kind })}
+                          >
+                            {kind === 'assignments' ? text.assignmentsAction : text.analyticsAction}
+                          </button>
+                        );
+                      })}
                     <button type="button" className={styles.codeButton} onClick={() => void copy(schoolClass)} title={text.copyCode}>
                       {text.code}: <strong>{schoolClass.code}</strong>
                       {copiedId === schoolClass.id && <span className={styles.copied}> {text.copied}</span>}
@@ -282,8 +292,11 @@ function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistak
                       {schoolClass.isOwner ? text.deleteClass : text.leave}
                     </button>
                   </div>
-                  {assignmentsClassId === schoolClass.id && (
+                  {openPanel?.classId === schoolClass.id && openPanel.kind === 'assignments' && (
                     <ClassAssignments schoolClass={schoolClass} onPlay={onPlayAssignment} />
+                  )}
+                  {openPanel?.classId === schoolClass.id && openPanel.kind === 'analytics' && (
+                    <ClassAnalytics schoolClass={schoolClass} />
                   )}
                 </li>
               ))}
