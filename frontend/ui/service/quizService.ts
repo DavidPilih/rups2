@@ -15,6 +15,7 @@ import {
 
 const useMock = process.env.NEXT_PUBLIC_USE_MOCK_QUESTIONS === 'true';
 const OFFLINE_ERROR = 'Ta možnost potrebuje strežnik. Nastavi NEXT_PUBLIC_USE_MOCK_QUESTIONS=false.';
+const OFFLINE_CONTINENT_ERROR = 'Amerika potrebuje strežnik. Nastavi NEXT_PUBLIC_USE_MOCK_QUESTIONS=false.';
 
 // Brez strežnika delujeta samo prvotna načina z vzorčnimi vprašanji
 const mockGames = new Map<string, { game: QuizGame; score: number; correct: number; answered: number }>();
@@ -27,10 +28,13 @@ const mock = {
   createQuizGame: async (request: QuizGameRequest) => {
     const type = 'mode' in request ? MOCK_TYPES[request.mode] : undefined;
     if (!('mode' in request) || !type) throw new Error(OFFLINE_ERROR);
+    // Vzorčna vprašanja so samo za Evropo
+    if (request.continent !== 'europe') throw new Error(OFFLINE_CONTINENT_ERROR);
     const questions = (await getMockQuestionsForType(type)).map((question) => ({ ...question, category: type }));
     const game: QuizGame = {
       id: crypto.randomUUID(),
       mode: request.mode,
+      continent: request.continent,
       difficulty: request.difficulty,
       timeLimitSec: request.difficulty === 'matura' ? 25 : null,
       questions,
@@ -62,6 +66,7 @@ const mock = {
     return {
       gameId,
       mode: game.mode,
+      continent: game.continent,
       difficulty: game.difficulty,
       score,
       correct,
@@ -76,7 +81,7 @@ const mock = {
     };
   },
   getLeaderboard: async (query: LeaderboardQuery): Promise<LeaderboardResult> => ({
-    entries: query.mode === 'capitals' ? await getMockLeaderboard(1) : query.mode === 'countries' ? await getMockLeaderboard(2) : [],
+    entries: query.continent !== 'europe' ? [] : query.mode === 'capitals' ? await getMockLeaderboard(1) : query.mode === 'countries' ? await getMockLeaderboard(2) : [],
     playerRank: null,
   }),
 };

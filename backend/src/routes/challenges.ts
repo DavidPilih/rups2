@@ -62,6 +62,7 @@ challengesRouter.get("/:challengeId", async (req, res) => {
           creator: users.username,
           sourceGameId: challenges.sourceGameId,
           mode: quizGames.mode,
+          continent: quizGames.continent,
           difficulty: quizGames.difficulty,
           creatorScore: quizGames.score,
           totalQuestions: sql<number>`cardinality(${quizGames.questionIds})`.mapWith(Number),

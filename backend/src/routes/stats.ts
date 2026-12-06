@@ -3,7 +3,7 @@ import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { db } from "../db/index.js";
 import { gameResults, questions, userQuestionStats } from "../db/schema.js";
-import { MASTERED_BOX } from "../gameModes.js";
+import { CONTINENTS, MASTERED_BOX } from "../gameModes.js";
 
 const RECENT_RESULTS = 20;
 
@@ -17,6 +17,7 @@ statsRouter.get("/", async (_req, res) => {
   const modes = await db
     .select({
       mode: gameResults.mode,
+      continent: gameResults.continent,
       difficulty: gameResults.difficulty,
       games: count(),
       bestScore: max(gameResults.score),
@@ -25,12 +26,13 @@ statsRouter.get("/", async (_req, res) => {
     })
     .from(gameResults)
     .where(eq(gameResults.userId, userId))
-    .groupBy(gameResults.mode, gameResults.difficulty)
+    .groupBy(gameResults.mode, gameResults.continent, gameResults.difficulty)
     .orderBy(desc(count()));
 
   const recent = await db
     .select({
       mode: gameResults.mode,
+      continent: gameResults.continent,
       difficulty: gameResults.difficulty,
       score: gameResults.score,
       correct: gameResults.correct,
@@ -63,6 +65,17 @@ statsRouter.get("/", async (_req, res) => {
   );
   const mistakesTotal = await db.$count(userQuestionStats, mistakeCondition);
   const mistakesDue = await db.$count(userQuestionStats, and(mistakeCondition, lte(userQuestionStats.dueAt, new Date())));
+  // Ponavljanje napak se igra za izbrano celino, zato frontend potrebuje število po celinah
+  const dueByContinent = await db
+    .select({ continent: questions.continent, count: count() })
+    .from(userQuestionStats)
+    .innerJoin(questions, eq(questions.id, userQuestionStats.questionId))
+    .where(and(mistakeCondition, lte(userQuestionStats.dueAt, new Date())))
+    .groupBy(questions.continent);
+  const mistakesDueByContinent = Object.fromEntries(CONTINENTS.map((continent) => [
+    continent,
+    dueByContinent.find((row) => row.continent === continent)?.count ?? 0,
+  ]));
   const mastered = await db.$count(
     userQuestionStats,
     and(eq(userQuestionStats.userId, userId), sql`${userQuestionStats.box} >= ${MASTERED_BOX}`),
@@ -91,6 +104,7 @@ statsRouter.get("/", async (_req, res) => {
     accuracy: totals.accuracy === null ? null : Math.round(Number(totals.accuracy)),
     streakDays: streak?.days ?? 0,
     mistakesDue,
+    mistakesDueByContinent,
     mistakesTotal,
     mastered,
     modes,

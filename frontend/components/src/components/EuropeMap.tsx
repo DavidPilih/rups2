@@ -15,93 +15,62 @@ import styles from './EuropeMap.module.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, LineString, Position } from 'geojson';
 
-const INITIAL_VIEW = {
-  center: [4, 52.5] as [number, number],
+export type EuropeMapView = {
+  center: [number, number];
+  zoom: number;
+};
+
+// Privzeti pogled je Evropa; aplikacija lahko z lastnostjo view zemljevid premakne na drugo celino
+const INITIAL_VIEW: EuropeMapView = {
+  center: [4, 52.5],
   zoom: 3.6,
 };
 const NOTHING_FILTER: FilterSpecification = ['==', ['get', 'country'], ''];
 
-const COUNTRY_FILL_COLOR: ExpressionSpecification = [
+// Pet barv, razporejenih tako, da sosednje države nimajo enake barve
+const COUNTRY_COLOR_GROUPS: [string, string[]][] = [
+  ['#4bd472', [
+    'Albania', 'Cyprus No Mans Area', 'Czechia', 'Finland', 'Iceland', 'Italy', 'Lithuania', 'Netherlands', 'Republic of Serbia', 'Ukraine',
+    'Mexico', 'Greenland', 'Nicaragua', 'Haiti', 'Venezuela', 'Chile', 'Paraguay', 'Barbados', 'Saint Lucia', 'Antigua and Barbuda',
+    'Aruba', 'Cayman Islands', 'Saint Pierre and Miquelon', 'Bermuda',
+  ]],
+  ['#da0468', [
+    'Estonia', 'France', 'Greece', 'Hungary', 'Kosovo', 'Malta', 'Norway', 'Poland', 'Portugal', 'Vatican',
+    'Guatemala', 'Costa Rica', 'Cuba', 'Ecuador', 'Bolivia', 'Falkland Islands', 'Turks and Caicos Islands', 'Grenada', 'Montserrat',
+    'Sint Maarten', 'Southern Patagonian Ice Field',
+  ]],
+  ['#d22a04', [
+    'Austria', 'Belgium', 'Cyprus', 'Denmark', 'Montenegro', 'Romania', 'Russia', 'Spain', 'Sweden', 'United Kingdom',
+    'Canada', 'Dominican Republic', 'Trinidad and Tobago', 'Colombia', 'Argentina', 'Guyana', 'Dominica', 'Anguilla',
+    'British Virgin Islands', 'Curaçao', 'Brazilian Island',
+  ]],
+  ['#3807dc', [
+    'Croatia', 'Latvia', 'Luxembourg', 'Moldova', 'Monaco', 'North Macedonia', 'Northern Cyprus', 'San Marino', 'Switzerland', 'Turkey',
+    'United States of America', 'Honduras', 'Puerto Rico', 'Brazil', 'The Bahamas', 'Saint Kitts and Nevis', 'Saint Barthelemy',
+    'Saint Martin', 'United States Virgin Islands', 'US Naval Base Guantanamo Bay',
+  ]],
+  ['#d89206', [
+    'Andorra', 'Belarus', 'Bosnia and Herzegovina', 'Bulgaria', 'Germany', 'Ireland', 'Liechtenstein', 'Slovakia', 'Slovenia',
+    'Belize', 'El Salvador', 'Panama', 'Jamaica', 'Peru', 'Uruguay', 'Suriname', 'South Georgia and the Islands',
+    'Saint Vincent and the Grenadines',
+  ]],
+];
+const DEFAULT_COUNTRY_COLOR = '#daa208';
+
+const COUNTRY_FILL_COLOR = [
   'match',
   ['get', 'country'],
-
-  ['Albania', 'Cyprus No Mans Area', 'Czechia', 'Finland', 'Iceland', 'Italy', 'Lithuania', 'Netherlands', 'Republic of Serbia', 'Ukraine'],
-  '#4bd472',
-
-  ['Estonia', 'France', 'Greece', 'Hungary', 'Kosovo', 'Malta', 'Norway', 'Poland', 'Portugal', 'Vatican'],
-  '#da0468',
-
-  ['Austria', 'Belgium', 'Cyprus', 'Denmark', 'Montenegro', 'Romania', 'Russia', 'Spain', 'Sweden', 'United Kingdom'],
-  '#d22a04',
-
-  ['Croatia', 'Latvia', 'Luxembourg', 'Moldova', 'Monaco', 'North Macedonia', 'Northern Cyprus', 'San Marino', 'Switzerland', 'Turkey'],
-  '#3807dc',
-
-  ['Andorra', 'Belarus', 'Bosnia and Herzegovina', 'Bulgaria', 'Germany', 'Ireland', 'Liechtenstein', 'Slovakia', 'Slovenia'],
-  '#d89206',
-
-  '#daa208',
-];
+  ...COUNTRY_COLOR_GROUPS.flatMap(([color, countries]) => [countries, color]),
+  DEFAULT_COUNTRY_COLOR,
+] as unknown as ExpressionSpecification;
 const COUNTRY_OUTLINE_COLOR = '#f5f5f5';
 
-const COUNTRY_COLORS: Record<string, string> = {
-  Albania: '#4bd472',
-  'Cyprus No Mans Area': '#4bd472',
-  Czechia: '#4bd472',
-  Finland: '#4bd472',
-  Iceland: '#4bd472',
-  Italy: '#4bd472',
-  Lithuania: '#4bd472',
-  Netherlands: '#4bd472',
-  'Republic of Serbia': '#4bd472',
-  Ukraine: '#4bd472',
-
-  Estonia: '#da0468',
-  France: '#da0468',
-  Greece: '#da0468',
-  Hungary: '#da0468',
-  Kosovo: '#da0468',
-  Malta: '#da0468',
-  Norway: '#da0468',
-  Poland: '#da0468',
-  Portugal: '#da0468',
-  Vatican: '#da0468',
-
-  Austria: '#d22a04',
-  Belgium: '#d22a04',
-  Cyprus: '#d22a04',
-  Denmark: '#d22a04',
-  Montenegro: '#d22a04',
-  Romania: '#d22a04',
-  Russia: '#d22a04',
-  Spain: '#d22a04',
-  Sweden: '#d22a04',
-  'United Kingdom': '#d22a04',
-
-  Croatia: '#3807dc',
-  Latvia: '#3807dc',
-  Luxembourg: '#3807dc',
-  Moldova: '#3807dc',
-  Monaco: '#3807dc',
-  'North Macedonia': '#3807dc',
-  'Northern Cyprus': '#3807dc',
-  'San Marino': '#3807dc',
-  Switzerland: '#3807dc',
-  Turkey: '#3807dc',
-
-  Andorra: '#d89206',
-  Belarus: '#d89206',
-  'Bosnia and Herzegovina': '#d89206',
-  Bulgaria: '#d89206',
-  Germany: '#d89206',
-  Ireland: '#d89206',
-  Liechtenstein: '#d89206',
-  Slovakia: '#d89206',
-  Slovenia: '#d89206',
-};
+const COUNTRY_COLORS: Record<string, string> = Object.fromEntries(
+  COUNTRY_COLOR_GROUPS.flatMap(([color, countries]) => countries.map((country) => [country, color])),
+);
 
 const getCountryColor = (country: unknown) =>
-  typeof country === 'string' ? COUNTRY_COLORS[country] ?? '#daa208' : '#daa208';
+  typeof country === 'string' ? COUNTRY_COLORS[country] ?? DEFAULT_COUNTRY_COLOR : DEFAULT_COUNTRY_COLOR;
 
 const ANSWER_LINE_SOURCE = 'answer-connector-source';
 const ANSWER_LINE_LAYER = 'answer-connector-layer';
@@ -268,6 +237,8 @@ export type EuropeMapDisplay = {
 
 type MapProps = {
   display?: EuropeMapDisplay;
+  // Začetni pogled in pogled po vsakem čiščenju zemljevida; ob spremembi se zemljevid premakne nanj
+  view?: EuropeMapView;
   // Podlaga zemljevida; ob spremembi je treba zemljevid ustvariti znova (key)
   theme?: EuropeMapTheme;
   geojson: FeatureCollection<Geometry, GeoJsonProperties>;
@@ -379,15 +350,16 @@ const containsPoint = (
 
 const createMap = (
   container: HTMLDivElement,
-  { display, geojson, theme = 'light' }: MapProps,
+  { display, geojson, theme = 'light', view = INITIAL_VIEW }: MapProps,
 ): MapGL => {
   const mapStyle = MAP_STYLES[theme];
   const map = new MapGL({
     container,
     style: mapStyle.url,
-    center: INITIAL_VIEW.center,
-    zoom: INITIAL_VIEW.zoom,
-    minZoom: 3,
+    center: view.center,
+    zoom: view.zoom,
+    // Manjša povečava, da sta na zaslonu cela Severna ali Južna Amerika
+    minZoom: 1.5,
     maxZoom: 10,
     dragPan: true,
     scrollZoom: true,
@@ -480,7 +452,7 @@ const createMap = (
 };
 
 const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
-  const { display, geojson, theme, onClick, onLoaded, reviewAnswers, ...rest } = props;
+  const { display, geojson, theme, view = INITIAL_VIEW, onClick, onLoaded, reviewAnswers, ...rest } = props;
 
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<MapGL>(null);
@@ -488,7 +460,8 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
   const popups = useRef<Popup[]>([]);
   const handlersRef = useRef({ onClick, onLoaded });
   const geojsonRef = useRef(geojson);
-  const answerColorRef = useRef('#daa208');
+  const viewRef = useRef(view);
+  const answerColorRef = useRef(DEFAULT_COUNTRY_COLOR);
 
   const getAnswerColor = (lngLat: LngLat) => {
     const feature = geojsonRef.current.features.find((feature) =>
@@ -507,7 +480,7 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
 
   useEffect(() => {
     if (mapContainer.current && !mapInstance.current) {
-      const instance = createMap(mapContainer.current, { display, geojson, theme });
+      const instance = createMap(mapContainer.current, { display, geojson, theme, view: viewRef.current });
 
       instance.on('idle', () => handlersRef.current.onLoaded?.());
       instance.on('click', (event) => {
@@ -535,6 +508,16 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
       }
     };
   }, []);
+
+  // Ob menjavi celine se zemljevid premakne nanjo; pri pregledu odgovorov pogled določi pregled
+  useEffect(() => {
+    if (viewRef.current === view) return;
+    viewRef.current = view;
+    const map = mapInstance.current;
+    if (map && !reviewAnswers?.length) {
+      map.easeTo({ center: view.center, zoom: view.zoom, duration: 900 });
+    }
+  }, [view, reviewAnswers]);
 
   useEffect(() => {
     const map = mapInstance.current;
@@ -595,8 +578,8 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
         }
 
         map?.easeTo({
-          center: INITIAL_VIEW.center,
-          zoom: INITIAL_VIEW.zoom,
+          center: viewRef.current.center,
+          zoom: viewRef.current.zoom,
           duration: 650,
         });
       },

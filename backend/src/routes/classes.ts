@@ -4,7 +4,7 @@ import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { db } from "../db/index.js";
 import { classAssignments, classes, classMembers, questions, quizAnswers, quizGames, type Question } from "../db/schema.js";
-import { isQuizMode, QUIZ_MODE_CATEGORIES } from "../gameModes.js";
+import { DEFAULT_CONTINENT, isContinent, isQuizMode, QUIZ_MODE_CATEGORIES } from "../gameModes.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Brez znakov, ki se jih da zamenjati (0/O, 1/I/L), ker kodo pogosto prepišejo s table
@@ -138,6 +138,7 @@ classesRouter.get("/:classId/assignments", async (req, res) => {
   const assignments = await db.select({
     id: classAssignments.id,
     title: classAssignments.title,
+    continent: classAssignments.continent,
     questionCount: sql<number>`cardinality(${classAssignments.questionIds})`,
     completed: sql<boolean>`coalesce(${quizGames.position} = cardinality(${classAssignments.questionIds}), false)`,
   })
@@ -156,8 +157,12 @@ classesRouter.post("/:classId/assignments", async (req, res) => {
     return;
   }
 
-  const { title, topics, questionCount } = (req.body ?? {}) as Record<string, unknown>;
+  const { title, topics, questionCount, continent = DEFAULT_CONTINENT } = (req.body ?? {}) as Record<string, unknown>;
   const selected = Array.isArray(topics) ? [...new Set(topics)].map(assignmentTopic) : [];
+  if (!isContinent(continent)) {
+    res.status(400).json({ error: "Celina mora biti europe, north_america ali south_america" });
+    return;
+  }
   if (typeof title !== "string" || !title.trim() || title.trim().length > MAX_NAME_LENGTH ||
       typeof questionCount !== "number" || !Number.isInteger(questionCount) || questionCount < 1 || questionCount > 30 ||
       !selected.length || selected.some((topic) => topic === null) || selected.length > questionCount) {
@@ -168,7 +173,7 @@ classesRouter.post("/:classId/assignments", async (req, res) => {
   const categories: readonly Question["category"][][] = selected.flatMap((topic) => topic ? [[...QUIZ_MODE_CATEGORIES[topic]]] : []);
   const available = await db.select({ id: questions.id, category: questions.category })
     .from(questions)
-    .where(inArray(questions.category, categories.flat()))
+    .where(and(inArray(questions.category, categories.flat()), eq(questions.continent, continent)))
     .orderBy(sql`random()`);
   const pools = categories.map((group) => available.filter(({ category }) => group.includes(category)));
   if (available.length < questionCount || pools.some((pool) => !pool.length)) {
@@ -185,8 +190,8 @@ classesRouter.post("/:classId/assignments", async (req, res) => {
   }
 
   const [assignment] = await db.insert(classAssignments)
-    .values({ classId: schoolClass.id, title: title.trim(), questionIds })
-    .returning({ id: classAssignments.id, title: classAssignments.title });
+    .values({ classId: schoolClass.id, title: title.trim(), continent, questionIds })
+    .returning({ id: classAssignments.id, title: classAssignments.title, continent: classAssignments.continent });
   res.status(201).json({ ...assignment, questionCount, completed: false });
 });
 

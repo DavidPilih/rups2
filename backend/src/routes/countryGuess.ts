@@ -4,6 +4,7 @@ import { db } from "../db/index.js";
 import { countryGuessGames, countryGuessRounds, guessCountries } from "../db/schema.js";
 import { optionalAuth } from "../auth.js";
 import { countryGuessScore, isAcceptedCountryName } from "../countryGuess.js";
+import { DEFAULT_CONTINENT, isContinent } from "../gameModes.js";
 import { saveResult } from "../results.js";
 
 const QUESTIONS_PER_GAME = 10;
@@ -83,26 +84,34 @@ const endRound = async (
 export const countryGuessRouter = Router();
 countryGuessRouter.use(optionalAuth);
 
-// Generira novo igro z naključnimi državami. Imena za odgovor ne pošlje, mapCountries pa frontend rabi za označevanje.
-countryGuessRouter.post("/games", async (_req, res) => {
+// Generira novo igro z naključnimi državami izbrane celine ({ continent }, privzeto europe).
+// Imena za odgovor ne pošlje, mapCountries pa frontend rabi za označevanje.
+countryGuessRouter.post("/games", async (req, res) => {
   const userId: string | null = res.locals.userId;
+  const { continent = DEFAULT_CONTINENT } = (req.body ?? {}) as Record<string, unknown>;
+  if (!isContinent(continent)) {
+    res.status(400).json({ error: "Parameter continent mora biti europe, north_america ali south_america" });
+    return;
+  }
   const result = await db.transaction(async (tx) => {
     const countries = await tx
       .select({ id: guessCountries.id, mapCountries: guessCountries.mapCountries })
       .from(guessCountries)
+      .where(eq(guessCountries.continent, continent))
       .orderBy(sql`random()`)
       .limit(QUESTIONS_PER_GAME);
     if (countries.length === 0) {
       throw httpError(503, "V bazi ni držav. Poženi npm run db:seed.");
     }
 
-    const [game] = await tx.insert(countryGuessGames).values({ userId }).returning({ id: countryGuessGames.id });
+    const [game] = await tx.insert(countryGuessGames).values({ userId, continent }).returning({ id: countryGuessGames.id });
     await tx.insert(countryGuessRounds).values(
       countries.map(({ id }, position) => ({ gameId: game.id, position, countryId: id })),
     );
 
     return {
       id: game.id,
+      continent,
       questions: countries.map(({ id, mapCountries }) => ({
         id,
         prompt: "Katera država je označena?",
@@ -240,6 +249,7 @@ countryGuessRouter.post("/games/:gameId/finish", async (req, res) => {
         gameId,
         userId: game.userId,
         mode: "guess_country",
+        continent: game.continent,
         difficulty: "standard",
         score,
         correct: hits,

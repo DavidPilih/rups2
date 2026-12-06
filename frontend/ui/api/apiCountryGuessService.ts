@@ -1,6 +1,7 @@
 import { requestJson } from './api';
 import type {
   CheckCountryGuess,
+  Continent,
   CountryGuessFeedback,
   CountryGuessGame,
   CountryGuessQuestion,
@@ -42,8 +43,8 @@ const postJson = (path: string, body?: unknown) =>
     body: JSON.stringify(body ?? {}),
   });
 
-export const createCountryGuessGame = async (): Promise<CountryGuessGame> => {
-  const data = await postJson('/country-guess/games');
+export const createCountryGuessGame = async (continent: Continent = 'europe'): Promise<CountryGuessGame> => {
+  const data = await postJson('/country-guess/games', { continent });
 
   if (
     !isRecord(data) ||
@@ -54,7 +55,7 @@ export const createCountryGuessGame = async (): Promise<CountryGuessGame> => {
     throw new TypeError('Invalid country guess game returned by the API');
   }
 
-  return { id: data.id, questions: data.questions };
+  return { id: data.id, continent, questions: data.questions };
 };
 
 export const checkCountryGuess = async ({

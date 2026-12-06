@@ -3,7 +3,7 @@ import { Router } from "express";
 import { optionalAuth } from "../auth.js";
 import { db } from "../db/index.js";
 import { classMembers, type Difficulty, type GameMode } from "../db/schema.js";
-import { isLeaderboardMode } from "../gameModes.js";
+import { DEFAULT_CONTINENT, isContinent, isLeaderboardMode } from "../gameModes.js";
 import { leaderboard, playerRank, type Period } from "../results.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,12 +13,23 @@ const LEGACY_MODE_IDS: Record<string, GameMode> = { "1": "capitals", "2": "count
 
 export const leaderboardRouter = Router();
 
-// GET /api/leaderboard?mode=capitals&difficulty=standard&period=week&classId=...
+// GET /api/leaderboard?mode=capitals&continent=europe&difficulty=standard&period=week&classId=...
 leaderboardRouter.get("/", optionalAuth, async (req, res) => {
-  const { mode: requestedMode, gameModeId, difficulty = "standard", period = "week", classId } = req.query;
+  const {
+    mode: requestedMode,
+    gameModeId,
+    continent = DEFAULT_CONTINENT,
+    difficulty = "standard",
+    period = "week",
+    classId,
+  } = req.query;
   const mode = requestedMode ?? LEGACY_MODE_IDS[String(gameModeId)];
   if (!isLeaderboardMode(mode)) {
     res.status(400).json({ error: "Parameter mode ni veljaven način igre" });
+    return;
+  }
+  if (!isContinent(continent)) {
+    res.status(400).json({ error: "Parameter continent mora biti europe, north_america ali south_america" });
     return;
   }
   if (difficulty !== "standard" && difficulty !== "matura") {
@@ -51,6 +62,7 @@ leaderboardRouter.get("/", optionalAuth, async (req, res) => {
 
   const filter = {
     mode,
+    continent,
     difficulty: difficulty as Difficulty,
     period: period as Period,
     classId: (classId as string | undefined) ?? null,

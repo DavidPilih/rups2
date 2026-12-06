@@ -1,4 +1,11 @@
-import type { GameMode } from "./db/schema.js";
+import type { Continent, GameMode } from "./db/schema.js";
+
+// Celine, za katere so pripravljena vprašanja; brez izbire se igra Evropa, kot pred razširitvijo
+export const CONTINENTS: Continent[] = ["europe", "north_america", "south_america"];
+export const DEFAULT_CONTINENT: Continent = "europe";
+
+export const isContinent = (value: unknown): value is Continent =>
+  typeof value === "string" && (CONTINENTS as string[]).includes(value);
 
 type Category =
   | "capitals"

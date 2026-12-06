@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { AssignmentTopic, ClassAssignment, ClassAssignmentResults, SchoolClass } from '@/api/types';
+import type { AssignmentTopic, ClassAssignment, ClassAssignmentResults, Continent, SchoolClass } from '@/api/types';
 import { createClassAssignment, getAssignmentResults, getClassAssignments } from '@/service/quizService';
 import AppLoadingSpinner from './AppLoadingSpinner';
-import { gameText } from './gameText';
+import { CONTINENTS, isContinent } from './continents';
+import { continentName, gameText } from './gameText';
 import styles from './ui.module.css';
 
 const topics: AssignmentTopic[] = ['capitals', 'countries', 'cities', 'landforms', 'waters', 'seas', 'regions'];
@@ -17,6 +18,7 @@ function ClassAssignments({ schoolClass, onPlay }: {
   const [title, setTitle] = useState('');
   const [selected, setSelected] = useState<AssignmentTopic[]>([]);
   const [questionCount, setQuestionCount] = useState(10);
+  const [continent, setContinent] = useState<Continent>('europe');
   const [report, setReport] = useState<{ assignment: ClassAssignment; results: ClassAssignmentResults } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +47,7 @@ function ClassAssignments({ schoolClass, onPlay }: {
   const publish = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
-      const assignment = await createClassAssignment(classId, { title, topics: selected, questionCount });
+      const assignment = await createClassAssignment(classId, { title, topics: selected, questionCount, continent });
       setAssignments((current) => [assignment, ...(current ?? [])]);
       setTitle('');
     });
@@ -62,7 +64,9 @@ function ClassAssignments({ schoolClass, onPlay }: {
             <li className={styles.classItem} key={assignment.id}>
               <div>
                 <strong>{assignment.title}</strong>
-                <div className={styles.muted}>Število vprašanj: {assignment.questionCount}</div>
+                <div className={styles.muted}>
+                  {continentName(assignment.continent ?? 'europe')} · Število vprašanj: {assignment.questionCount}
+                </div>
               </div>
               {schoolClass.isOwner ? (
                 <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => void run(async () => {
@@ -106,6 +110,18 @@ function ClassAssignments({ schoolClass, onPlay }: {
             <label>
               Naslov naloge
               <input className={styles.input} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} required />
+            </label>
+            <label>
+              {gameText.continentLabel}
+              <select
+                className={styles.select}
+                value={continent}
+                onChange={(event) => isContinent(event.target.value) && setContinent(event.target.value)}
+              >
+                {CONTINENTS.map((value) => (
+                  <option key={value} value={value}>{continentName(value)}</option>
+                ))}
+              </select>
             </label>
             <label>
               Število vprašanj

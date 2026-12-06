@@ -14,12 +14,14 @@ interface GeoData {
   }[];
 }
 
-const geoData: GeoData = JSON.parse(
-  readFileSync(new URL("./data/europe.geo.json", import.meta.url), "utf8"),
-);
+// Obe datoteki imata enako obliko; Amerika je v ločeni datoteki, ker je poenostavljena
+const readGeoData = (file: string): GeoData =>
+  JSON.parse(readFileSync(new URL(`./data/${file}`, import.meta.url), "utf8"));
+
+const features = [...readGeoData("europe.geo.json").features, ...readGeoData("americas.geo.json").features];
 
 const shapes = new Map<string, Polygon[]>();
-for (const { properties, geometry } of geoData.features) {
+for (const { properties, geometry } of features) {
   // Severni Ciper in tamponsko območje sta v podatkih ločena, otok pa je en odgovor
   const country = properties.country.includes("Cyprus") ? "Cyprus" : properties.country;
   const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
@@ -29,7 +31,7 @@ for (const { properties, geometry } of geoData.features) {
 const countryPolygons = (country: string) => {
   const polygons = shapes.get(country);
   if (!polygons) {
-    throw new Error(`Država ${country} nima obrisa v europe.geo.json`);
+    throw new Error(`Država ${country} nima obrisa v europe.geo.json ali americas.geo.json`);
   }
   return polygons;
 };

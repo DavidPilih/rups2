@@ -1,6 +1,7 @@
 """
 Iz podatkov Natural Earth (javna domena, https://www.naturalearthdata.com) izvleče obliko
-rek, gorstev, nižin, polotokov, morij, jezer in otokov za vprašanja iz seedQuestions.ts.
+rek, gorstev, nižin, polotokov, morij, jezer in otokov za vprašanja iz seedQuestions.ts,
+seedQuestionsNorthAmerica.ts in seedQuestionsSouthAmerica.ts.
 
 Rezultat je src/data/featureShapes.geo.json, ki ga uporablja točkovanje na strežniku in
 prikaz pravilnega odgovora na zemljevidu. Skripto je treba pognati samo, ko se spremeni
@@ -9,6 +10,10 @@ seznam vprašanj; rezultat je shranjen v repozitoriju.
 Uporaba:
   pip install shapely
   python scripts/build_feature_shapes.py <mapa z ne_10m_*.geojson>
+
+Brez lokalnega Pythona (v korenu backend):
+  docker run --rm -v "$PWD:/app" -v "<mapa z ne_10m_*.geojson>:/ne" -w /app python:3.12-slim \
+    sh -c "pip install -q shapely && python scripts/build_feature_shapes.py /ne"
 
 Potrebne datoteke (github.com/nvkelso/natural-earth-vector, mapa geojson):
   ne_10m_rivers_lake_centerlines, ne_10m_geography_regions_polys,
@@ -25,7 +30,21 @@ from shapely.ops import unary_union
 SOURCE = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "src" / "data" / "featureShapes.geo.json"
+# Območje, na katerega se oblika obreže, po celini (številke vprašanj: < 100000 Evropa,
+# 1xxxxx Severna Amerika, 2xxxxx Južna Amerika)
 EUROPE = box(-45, 27, 70, 82)
+NORTH_AMERICA = box(-180, 0, -10, 85)
+SOUTH_AMERICA = box(-112, -66, -25, 15)
+SEED_FILES = ["seedQuestions.ts", "seedQuestionsNorthAmerica.ts", "seedQuestionsSouthAmerica.ts"]
+
+
+def clip_area(question_id):
+    if question_id >= 200000:
+        return SOUTH_AMERICA
+    if question_id >= 100000:
+        return NORTH_AMERICA
+    return EUROPE
+
 
 # id vprašanja -> (vir, imena v Natural Earth); "land" pomeni otok, na katerem leži točka iz seeda
 SOURCES = {
@@ -101,6 +120,120 @@ SOURCES = {
     8019: ("rivers", ["Ebro"]),
     8020: ("rivers", ["Tajo", "Tejo"]),
     8021: ("rivers", ["Thames"]),
+
+    # Severna Amerika: relief
+    104001: ("regions", ["ROCKY MOUNTAINS"]),
+    104002: ("regions", ["APPALACHIAN MTS."]),
+    104003: ("regions", ["CASCADE RANGE"]),
+    104004: ("regions", ["SIERRA NEVADA"]),
+    104005: ("regions", ["ALASKA RANGE"]),
+    104006: ("regions", ["GREAT PLAINS"]),
+    104007: ("regions", ["CENTRAL LOWLAND"]),
+    104008: ("regions", ["CANADIAN SHIELD"]),
+    104009: ("regions", ["GREAT BASIN"]),
+    104010: ("regions", ["COLORADO PLATEAU"]),
+    104011: ("regions", ["SIERRA MADRE OCCIDENTAL"]),
+    104012: ("regions", ["SIERRA MADRE ORIENTAL"]),
+    104013: ("regions", ["ALTI-PLANICIE MEXICANA"]),
+    104014: ("regions", ["FLORIDA"]),
+    104015: ("regions", ["PEN. DE YUCATÁN"]),
+    104016: ("regions", ["BAJA CALIFORNIA"]),
+    104017: ("regions", ["LABRADOR", "PÉNINSULE D’UNGAVA"]),
+    104018: ("regions", ["ALASKA PENINSULA"]),
+    104019: ("regions", ["Is. de Panamá"]),
+    104020: ("regions", ["BROOKS RANGE"]),
+    104021: ("regions", ["SONORAN DESERT"]),
+    104022: ("regions", ["COASTAL PLAIN"]),
+    # Severna Amerika: morja, zalivi in ožine
+    105001: ("marine", ["Gulf of Mexico", "Bahía de Campeche"]),
+    105002: ("marine", ["Caribbean Sea", "Gulf of Honduras"]),
+    105003: ("marine", ["Hudson Bay", "James Bay"]),
+    105004: ("marine", ["Golfo de California"]),
+    105005: ("marine", ["Gulf of Alaska"]),
+    105006: ("marine", ["Bering Sea", "Bristol Bay", "Norton Sound"]),
+    105007: ("marine", ["Labrador Sea"]),
+    105008: ("marine", ["Baffin Bay", "Melville Bay"]),
+    105009: ("marine", ["Gulf of Saint Lawrence"]),
+    105010: ("marine", ["Beaufort Sea"]),
+    105011: ("marine", ["Straits of Florida"]),
+    105012: ("marine", ["Sargasso Sea"]),
+    105013: ("marine", ["Bay of Fundy"]),
+    # Severna Amerika: otoki
+    **{question_id: ("land", []) for question_id in range(106001, 106013)},
+    # Severna Amerika: jezera
+    107001: ("lakes", ["Lake Superior", "Whitefish Bay"]),
+    107002: ("lakes", ["Lake Michigan"]),
+    107003: ("lakes", ["Lake Huron", "Georgian Bay", "North Channel", "Saginaw Bay"]),
+    107004: ("lakes", ["Lake Erie"]),
+    107005: ("lakes", ["Lake Ontario"]),
+    107006: ("lakes", ["Great Bear Lake"]),
+    107007: ("lakes", ["Great Slave Lake", "McLeod Bay"]),
+    107008: ("lakes", ["Lake Winnipeg"]),
+    107009: ("lakes", ["Great Salt Lake"]),
+    107010: ("lakes", ["Lago de Nicaragua"]),
+    107011: ("lakes", ["Lake Mead"]),
+    # Severna Amerika: reke; reka svetega Lovrenca je v podatkih kot široko ustje (morski poligon)
+    108001: ("rivers", ["Mississippi"]),
+    108002: ("rivers", ["Missouri"]),
+    108003: ("rivers", ["Ohio"]),
+    108004: ("rivers", ["Colorado"]),
+    108005: ("rivers", ["Rio Grande"]),
+    108006: ("rivers", ["Columbia"]),
+    108007: ("rivers", ["Yukon"]),
+    108008: ("rivers", ["Mackenzie"]),
+    108009: ("marine", ["Saint Lawrence River"]),
+    108010: ("rivers", ["Hudson"]),
+    108011: ("rivers", ["Nelson"]),
+    # Severna Amerika: regije z obliko
+    111005: ("regions", ["Central Valley"]),
+
+    # Južna Amerika: relief
+    204001: ("regions", ["ANDES"]),
+    204002: ("regions", ["GUIANA HIGHLANDS"]),
+    204003: ("regions", ["BRAZILIAN HIGHLANDS"]),
+    204004: ("regions", ["AMAZON BASIN"]),
+    204005: ("regions", ["GRAN CHACO"]),
+    204006: ("regions", ["PAMPAS"]),
+    204007: ("regions", ["PATAGONIA"]),
+    204008: ("regions", ["DESIERTO DE ATACAMA"]),
+    204009: ("regions", ["ALTIPLANO"]),
+    204010: ("regions", ["LLANOS"]),
+    204011: ("regions", ["PANTANAL"]),
+    204012: ("regions", ["Salar de Uyuni"]),
+    204013: ("regions", ["Península Valdés"]),
+    204014: ("regions", ["PLANALTO DO MATO GROSSO"]),
+    204015: ("regions", ["CAATINGAS"]),
+    # Južna Amerika: morja, zalivi in ožine
+    205001: ("marine", ["Río de la Plata"]),
+    205002: ("marine", ["Drake Passage"]),
+    205003: ("marine", ["Estrecho de Magellanes"]),
+    205004: ("marine", ["Golfo de Guayaquil"]),
+    205005: ("marine", ["Golfo San Jorge"]),
+    # Južna Amerika: otoki; otočja so v podatkih regije
+    206001: ("land", []),
+    206002: ("regions", ["FALKLAND IS."]),
+    206003: ("regions", ["ARCHIPIÉLAGO DE COLÓN"]),
+    206004: ("land", []),
+    206005: ("regions", ["Ilha de Marajó"]),
+    206006: ("land", []),
+    206007: ("land", []),
+    # Južna Amerika: jezera; Maracaibo in Patos sta v podatkih laguni (morski poligon)
+    207001: ("lakes", ["Lago Titicaca"]),
+    207002: ("marine", ["Lago de Maracaibo"]),
+    207003: ("marine", ["Lagoa dos Patos"]),
+    207004: ("lakes", ["Lago Buenos Aires"]),
+    207005: ("lakes", ["Lago Argentino"]),
+    # Južna Amerika: reke
+    208001: ("rivers", ["Amazonas"]),
+    208002: ("rivers", ["Paraná"]),
+    208003: ("rivers", ["Orinoco"]),
+    208004: ("rivers", ["Uruguay"]),
+    208005: ("rivers", ["Madeira"]),
+    208006: ("rivers", ["Negro"]),
+    208007: ("rivers", ["São  Francisco"]),
+    208008: ("rivers", ["Magdalena"]),
+    208009: ("rivers", ["Tocantins"]),
+    208010: ("rivers", ["Xingu"]),
 }
 
 FILES = {
@@ -121,9 +254,12 @@ def load(name):
 
 
 def seed_points():
-    text = (ROOT / "src" / "db" / "seedQuestions.ts").read_text(encoding="utf-8")
     pattern = re.compile(r"id: (\d+),.*?lng: (-?[\d.]+), lat: (-?[\d.]+)")
-    return {int(m[1]): Point(float(m[2]), float(m[3])) for m in pattern.finditer(text)}
+    points = {}
+    for name in SEED_FILES:
+        text = (ROOT / "src" / "db" / name).read_text(encoding="utf-8")
+        points.update({int(m[1]): Point(float(m[2]), float(m[3])) for m in pattern.finditer(text)})
+    return points
 
 
 def main():
@@ -152,7 +288,7 @@ def main():
             print(f"! {question_id}: ni oblike, ostane točkovanje do točke")
             continue
 
-        geometry = geometry.intersection(EUROPE).simplify(TOLERANCE[kind], preserve_topology=True)
+        geometry = geometry.intersection(clip_area(question_id)).simplify(TOLERANCE[kind], preserve_topology=True)
         features.append({
             "type": "Feature",
             "properties": {"questionId": question_id, "kind": "line" if kind == "rivers" else "area"},

@@ -35,6 +35,9 @@ export const users = pgTable(
   ],
 );
 
+// Celina, na kateri leži odgovor; vsak način igre deluje za vsako celino posebej
+export const continent = pgEnum("continent", ["europe", "north_america", "south_america"]);
+
 export const questionCategory = pgEnum("question_category", [
   "capitals",
   "countries",
@@ -52,6 +55,7 @@ export const questionCategory = pgEnum("question_category", [
 export const questions = pgTable("questions", {
   // Brez samodejnega štetja, ker seed določi stalne številke vprašanj
   id: integer("id").primaryKey(),
+  continent: continent("continent").notNull().default("europe"),
   category: questionCategory("category").notNull(),
   prompt: text("prompt").notNull(),
   hint: text("hint").notNull(),
@@ -61,7 +65,7 @@ export const questions = pgTable("questions", {
   // Pravilni odgovor, ki ga API razkrije šele po oddanem odgovoru
   lng: doublePrecision("lng").notNull(),
   lat: doublePrecision("lat").notNull(),
-  // Ime v europe.geo.json, nastavljeno samo, ko je odgovor država
+  // Ime v europe.geo.json ali americas.geo.json, nastavljeno samo, ko je odgovor država
   country: text("country"),
 });
 
@@ -69,7 +73,8 @@ export const guessCountries = pgTable("guess_countries", {
   // Brez samodejnega štetja, ker seed določi stalne številke držav
   id: integer("id").primaryKey(),
   name: text("name").notNull(),
-  // Imena v europe.geo.json, nekatere države so tam razdeljene na več delov
+  continent: continent("continent").notNull().default("europe"),
+  // Imena v europe.geo.json ali americas.geo.json, nekatere države so tam razdeljene na več delov
   mapCountries: text("map_countries").array().notNull(),
   // Druga sprejeta imena poleg name
   aliases: text("aliases").array().notNull().default(sql`'{}'::text[]`),
@@ -79,6 +84,7 @@ export const countryGuessGames = pgTable("country_guess_games", {
   id: uuid("id").primaryKey().defaultRandom(),
   // Prazen pri gostih; rezultat prijavljenega igralca gre na lestvico
   userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  continent: continent("continent").notNull().default("europe"),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   // Nastavljen, dokler je igra začasno ustavljena
   pausedAt: timestamp("paused_at", { withTimezone: true }),
@@ -132,6 +138,7 @@ export const quizGames = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     mode: gameMode("mode").notNull(),
+    continent: continent("continent").notNull().default("europe"),
     difficulty: difficulty("difficulty").notNull().default("standard"),
     // Igra, ki jo je igralec sprejel kot izziv, ima enaka vprašanja kot izvirna
     challengeId: uuid("challenge_id"),
@@ -183,6 +190,7 @@ export const gameResults = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     mode: gameMode("mode").notNull(),
+    continent: continent("continent").notNull().default("europe"),
     difficulty: difficulty("difficulty").notNull().default("standard"),
     score: integer("score").notNull(),
     correct: integer("correct").notNull(),
@@ -192,7 +200,7 @@ export const gameResults = pgTable(
   },
   (t) => [
     uniqueIndex("game_results_game_idx").on(t.gameId),
-    index("game_results_leaderboard_idx").on(t.mode, t.difficulty, t.createdAt),
+    index("game_results_leaderboard_idx").on(t.continent, t.mode, t.difficulty, t.createdAt),
     index("game_results_user_idx").on(t.userId, t.createdAt),
   ],
 );
@@ -253,6 +261,7 @@ export const classAssignments = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "cascade" }),
     title: varchar("title", { length: 80 }).notNull(),
+    continent: continent("continent").notNull().default("europe"),
     questionIds: integer("question_ids").array().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -279,3 +288,4 @@ export type NewGuessCountry = typeof guessCountries.$inferInsert;
 export type QuizGame = typeof quizGames.$inferSelect;
 export type GameMode = (typeof gameMode.enumValues)[number];
 export type Difficulty = (typeof difficulty.enumValues)[number];
+export type Continent = (typeof continent.enumValues)[number];

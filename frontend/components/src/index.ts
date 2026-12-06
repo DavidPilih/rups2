@@ -14,6 +14,7 @@ export type {
   EuropeMapRefHandle,
   EuropeMapReviewAnswer,
   EuropeMapTheme,
+  EuropeMapView,
 } from './components/EuropeMap';
 export { default as FloatingPanel } from './components/FloatingPanel';
 export type { FloatingPanelPosition, FloatingPanelProps } from './components/FloatingPanel';

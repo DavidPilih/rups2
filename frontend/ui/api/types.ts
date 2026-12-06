@@ -64,6 +64,7 @@ export interface CountryGuessQuestion extends Question {
 
 export interface CountryGuessGame {
   id: string;
+  continent?: Continent;
   questions: CountryGuessQuestion[];
 }
 
@@ -109,10 +110,16 @@ export type QuizMode =
   | 'mix'
   | 'mistakes';
 export type LeaderboardMode = Exclude<QuizMode, 'mistakes'> | 'guess_country';
+
+// Celina, na kateri se igra; Srednja Amerika in Karibi spadajo k Severni Ameriki
+export type Continent = 'europe' | 'north_america' | 'south_america';
 export type Difficulty = 'standard' | 'matura';
 export type LeaderboardPeriod = 'week' | 'all';
 
-export type QuizGameRequest = { mode: QuizMode; difficulty: Difficulty } | { challengeId: string } | { assignmentId: string };
+export type QuizGameRequest =
+  | { mode: QuizMode; difficulty: Difficulty; continent: Continent }
+  | { challengeId: string }
+  | { assignmentId: string };
 
 export type AssignmentTopic = Exclude<QuizMode, 'mix' | 'mistakes'>;
 
@@ -120,11 +127,13 @@ export interface NewClassAssignment {
   title: string;
   topics: AssignmentTopic[];
   questionCount: number;
+  continent: Continent;
 }
 
 export interface ClassAssignment {
   id: string;
   title: string;
+  continent: Continent;
   questionCount: number;
   completed: boolean;
 }
@@ -141,6 +150,7 @@ export interface QuizQuestion extends Question {
 export interface QuizGame {
   id: string;
   mode: QuizMode;
+  continent: Continent;
   difficulty: Difficulty;
   // Sekunde za vprašanje v maturitetnem načinu, sicer null
   timeLimitSec: number | null;
@@ -159,6 +169,7 @@ export interface QuizAnswerFeedback extends QuestionAnswerFeedback {
 export interface QuizSummary {
   gameId: string;
   mode: QuizMode;
+  continent: Continent;
   difficulty: Difficulty;
   score: number;
   correct: number;
@@ -174,6 +185,7 @@ export interface QuizSummary {
 
 export interface LeaderboardQuery {
   mode: LeaderboardMode;
+  continent: Continent;
   difficulty: Difficulty;
   period: LeaderboardPeriod;
   classId?: string | null;
@@ -190,10 +202,13 @@ export interface PlayerStats {
   accuracy: number | null;
   streakDays: number;
   mistakesDue: number;
+  // Število napak za ponavljanje po celinah, ker se ponavljanje igra za izbrano celino
+  mistakesDueByContinent?: Partial<Record<Continent, number>>;
   mistakesTotal: number;
   mastered: number;
   modes: {
     mode: LeaderboardMode | 'mistakes';
+    continent: Continent;
     difficulty: Difficulty;
     games: number;
     bestScore: number | null;
@@ -203,6 +218,7 @@ export interface PlayerStats {
   categories: { category: string; answered: number; accuracy: number | null }[];
   recent: {
     mode: LeaderboardMode | 'mistakes';
+    continent: Continent;
     difficulty: Difficulty;
     score: number;
     correct: number;
@@ -223,6 +239,7 @@ export interface Challenge {
   id: string;
   creator: string;
   mode: QuizMode;
+  continent: Continent;
   difficulty: Difficulty;
   creatorScore: number;
   totalQuestions: number;

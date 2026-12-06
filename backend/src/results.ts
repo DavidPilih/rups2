@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, max, min, sql, type SQL } from "drizzle-orm";
 import { db } from "./db/index.js";
-import { classMembers, gameResults, users, type Difficulty, type GameMode } from "./db/schema.js";
+import { classMembers, gameResults, users, type Continent, type Difficulty, type GameMode } from "./db/schema.js";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Transaction;
@@ -15,6 +15,7 @@ export interface NewResult {
   gameId: string;
   userId: string;
   mode: GameMode;
+  continent: Continent;
   difficulty: Difficulty;
   score: number;
   correct: number;
@@ -26,15 +27,24 @@ export interface NewResult {
 export const saveResult = (tx: Executor, result: NewResult) =>
   tx.insert(gameResults).values(result).onConflictDoNothing({ target: gameResults.gameId });
 
-interface LeaderboardFilter {
+// Vsaka kombinacija načina, celine in težavnosti ima svojo lestvico
+interface ResultCategory {
   mode: GameMode;
+  continent: Continent;
   difficulty: Difficulty;
+}
+
+interface LeaderboardFilter extends ResultCategory {
   period: Period;
   classId?: string | null;
 }
 
-const filterConditions = ({ mode, difficulty, period, classId }: LeaderboardFilter) => {
-  const conditions: SQL[] = [eq(gameResults.mode, mode), eq(gameResults.difficulty, difficulty)];
+const filterConditions = ({ mode, continent, difficulty, period, classId }: LeaderboardFilter) => {
+  const conditions: SQL[] = [
+    eq(gameResults.mode, mode),
+    eq(gameResults.continent, continent),
+    eq(gameResults.difficulty, difficulty),
+  ];
   if (period === "week") {
     conditions.push(gte(gameResults.createdAt, weekStart));
   }
@@ -80,7 +90,7 @@ export const playerRank = async (userId: string, filter: LeaderboardFilter) => {
   return { rank: better + 1, score: Number(mine.score) };
 };
 
-export const previousBest = async (tx: Executor, userId: string, mode: GameMode, difficulty: Difficulty, gameId: string) => {
+export const previousBest = async (tx: Executor, userId: string, { mode, continent, difficulty }: ResultCategory, gameId: string) => {
   const [row] = await tx
     .select({ score: max(gameResults.score) })
     .from(gameResults)
@@ -88,6 +98,7 @@ export const previousBest = async (tx: Executor, userId: string, mode: GameMode,
       and(
         eq(gameResults.userId, userId),
         eq(gameResults.mode, mode),
+        eq(gameResults.continent, continent),
         eq(gameResults.difficulty, difficulty),
         sql`${gameResults.gameId} <> ${gameId}`,
       ),

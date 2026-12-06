@@ -2,11 +2,12 @@
 
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Modal } from '@meridiani/components';
-import type { AuthUser, ClassAssignment, PlayerStats, SchoolClass } from '@/api/types';
+import type { AuthUser, ClassAssignment, Continent, PlayerStats, SchoolClass } from '@/api/types';
 import { createClass, getPlayerStats, joinClass, leaveClass } from '@/service/quizService';
 import AppLoadingSpinner from './AppLoadingSpinner';
 import ClassAssignments from './ClassAssignments';
-import { gameText, modeName } from './gameText';
+import { CONTINENTS } from './continents';
+import { continentName, gameText, modeWithContinent } from './gameText';
 import styles from './ui.module.css';
 
 const text = gameText.profile;
@@ -16,7 +17,7 @@ type ProfileDialogProps = {
   classes: SchoolClass[];
   onClassesChange: (classes: SchoolClass[]) => void;
   onClose: () => void;
-  onReviewMistakes: () => void;
+  onReviewMistakes: (continent: Continent) => void;
   onPlayAssignment: (assignment: ClassAssignment) => Promise<void>;
 };
 
@@ -46,7 +47,7 @@ function ProgressChart({ recent }: { recent: PlayerStats['recent'] }) {
             rx="0.8"
             className={share >= 0.7 ? styles.chartGood : share >= 0.4 ? styles.chartMedium : styles.chartBad}
           >
-            <title>{`${modeName(game.mode)}: ${game.correct}/${game.total}, ${game.score} točk`}</title>
+            <title>{`${modeWithContinent(game.mode, game.continent ?? 'europe')}: ${game.correct}/${game.total}, ${game.score} točk`}</title>
           </rect>
         );
       })}
@@ -125,6 +126,11 @@ function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistak
   };
 
   const bestModes = stats?.modes.filter(({ mode }) => mode !== 'mistakes') ?? [];
+  // Ponavljanje napak se igra za eno celino, zato je za vsako celino svoj gumb
+  const dueByContinent = CONTINENTS.map((continent) => ({
+    continent,
+    due: stats?.mistakesDueByContinent?.[continent] ?? (continent === 'europe' ? (stats?.mistakesDue ?? 0) : 0),
+  })).filter(({ due }) => due > 0);
 
   return (
     <Modal isOpen className={styles.dialog}>
@@ -174,10 +180,16 @@ function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistak
                 </strong>
                 <span className={styles.muted}> / {stats.mistakesTotal}</span>
               </div>
-              {stats.mistakesDue > 0 ? (
-                <button type="button" className={styles.primaryButton} onClick={onReviewMistakes}>
-                  {text.reviewNow(stats.mistakesDue)}
-                </button>
+              {dueByContinent.length > 0 ? (
+                <span className={styles.reviewActions}>
+                  {dueByContinent.map(({ continent, due }) => (
+                    <button key={continent} type="button" className={styles.primaryButton} onClick={() => onReviewMistakes(continent)}>
+                      {dueByContinent.length === 1 && continent === 'europe'
+                        ? text.reviewNow(due)
+                        : text.reviewContinent(due, continentName(continent))}
+                    </button>
+                  ))}
+                </span>
               ) : (
                 <span className={styles.muted}>{text.noReview}</span>
               )}
@@ -222,9 +234,9 @@ function ProfileDialog({ user, classes, onClassesChange, onClose, onReviewMistak
                   </thead>
                   <tbody>
                     {bestModes.map((row) => (
-                      <tr key={`${row.mode}-${row.difficulty}`}>
+                      <tr key={`${row.mode}-${row.continent}-${row.difficulty}`}>
                         <td>
-                          {modeName(row.mode)}
+                          {modeWithContinent(row.mode, row.continent ?? 'europe')}
                           {row.difficulty === 'matura' && <span className={styles.badge}>Matura</span>}
                         </td>
                         <td>{(row.bestScore ?? 0).toLocaleString('sl-SI')}</td>

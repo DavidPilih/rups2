@@ -1,6 +1,7 @@
 import { useReducer } from 'react';
 import type { EuropeMapDisplay, QuestionFeedback } from '@meridiani/components';
 import type {
+  Continent,
   CountryGuessQuestion,
   Difficulty,
   LngLat,
@@ -9,6 +10,7 @@ import type {
   QuizMode,
   QuizSummary,
 } from '@/api/types';
+import { storedContinent } from './continents';
 import { gameText } from './gameText';
 
 type ModeBase = { id: string; name: string; description: string; tag: string; display: EuropeMapDisplay };
@@ -57,6 +59,8 @@ export type GameData = {
   phase: GamePhase;
   activeMode: GameMode | null;
   difficulty: Difficulty;
+  // Celina izbrane ali trenutne igre; določa vprašanja, lestvico in pogled zemljevida
+  continent: Continent;
   questions: (Question | CountryGuessQuestion)[];
   points: number;
   correctAnswers: number;
@@ -83,6 +87,7 @@ export type GameAction =
   | { type: 'error'; message: string | null }
   | { type: 'loading'; modeId: string | null }
   | { type: 'difficulty'; difficulty: Difficulty }
+  | { type: 'continent'; continent: Continent }
   | {
       type: 'modeLoaded';
       mode: GameMode;
@@ -91,6 +96,7 @@ export type GameAction =
       quizGameId?: string;
       timeLimitSec?: number | null;
       difficulty?: Difficulty;
+      continent?: Continent;
     }
   | { type: 'selectAnswer'; coordinates: LngLat; answer: string }
   | { type: 'submitAnswer'; result: QuestionResult; feedback: QuestionFeedback }
@@ -106,10 +112,15 @@ export type GameAction =
   | { type: 'quizFinished'; summary: QuizSummary }
   | { type: 'nextQuestion' };
 
-export const initialGameData = (phase: GamePhase = 'ready', difficulty: Difficulty = 'standard'): GameData => ({
+export const initialGameData = (
+  phase: GamePhase = 'ready',
+  difficulty: Difficulty = 'standard',
+  continent: Continent = storedContinent(),
+): GameData => ({
   phase,
   activeMode: null,
   difficulty,
+  continent,
   questions: [],
   points: 0,
   correctAnswers: 0,
@@ -132,8 +143,8 @@ export const initialGameData = (phase: GamePhase = 'ready', difficulty: Difficul
 export const gameReducer = (state: GameData, action: GameAction): GameData => {
   switch (action.type) {
     case 'reset':
-      // Izbrana težavnost ostane, ker jo igralec običajno obdrži za več iger
-      return initialGameData(action.phase, state.difficulty);
+      // Izbrani težavnost in celina ostaneta, ker ju igralec običajno obdrži za več iger
+      return initialGameData(action.phase, state.difficulty, state.continent);
     case 'phase':
       return { ...state, phase: action.phase };
     case 'error':
@@ -142,6 +153,8 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
       return { ...state, loadingModeId: action.modeId };
     case 'difficulty':
       return { ...state, difficulty: action.difficulty };
+    case 'continent':
+      return { ...state, continent: action.continent };
     case 'modeLoaded':
       return {
         ...state,
@@ -152,6 +165,8 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
         quizGameId: action.quizGameId ?? null,
         timeLimitSec: action.timeLimitSec ?? null,
         difficulty: action.difficulty ?? state.difficulty,
+        // Izziv in razredna naloga določita celino sama
+        continent: action.continent ?? state.continent,
         questionStartedAt: Date.now(),
       };
     case 'selectAnswer':

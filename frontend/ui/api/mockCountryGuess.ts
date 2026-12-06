@@ -1,5 +1,6 @@
 import type {
   CheckCountryGuess,
+  Continent,
   CountryGuessFeedback,
   CountryGuessGame,
   CountryGuessResult,
@@ -134,7 +135,11 @@ const currentCountry = (game: MockGame, questionId: number): MockCountry => {
   return country;
 };
 
-export const createMockCountryGuessGame = async (): Promise<CountryGuessGame> => {
+// Vzorčni podatki so samo za Evropo; Amerika potrebuje strežnik
+export const createMockCountryGuessGame = async (continent: Continent = "europe"): Promise<CountryGuessGame> => {
+  if (continent !== "europe") {
+    throw new Error("Amerika potrebuje strežnik. Nastavi NEXT_PUBLIC_USE_MOCK_QUESTIONS=false.");
+  }
   const id = String(++lastMockGameId);
   const countries = shuffled(MOCK_COUNTRIES).slice(0, QUESTIONS_PER_GAME);
   mockGames.set(id, {
@@ -148,6 +153,7 @@ export const createMockCountryGuessGame = async (): Promise<CountryGuessGame> =>
   });
   return {
     id,
+    continent,
     questions: countries.map(({ id: questionId, mapCountries }) => ({
       id: questionId,
       prompt: "Katera država je označena?",

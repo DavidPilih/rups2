@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Modal } from '@meridiani/components';
 import type { Challenge } from '@/api/types';
 import { getChallenge } from '@/service/quizService';
-import { gameText, modeName } from './gameText';
+import { gameText, modeWithContinent } from './gameText';
 import styles from './ui.module.css';
 
 const text = gameText.challenge;
@@ -43,7 +43,7 @@ export function ChallengeDialog({ challenge, onAccept, onDismiss }: ChallengeDia
         </h1>
         <p className={styles.muted}>
           {text.description(
-            modeName(challenge.mode),
+            modeWithContinent(challenge.mode, challenge.continent ?? 'europe'),
             gameText.difficulty.options[challenge.difficulty].name,
             challenge.creatorScore,
             challenge.totalQuestions,

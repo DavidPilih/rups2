@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Leaderboards, type LeaderboardContent } from '@meridiani/components';
-import type { Difficulty, LeaderboardMode, LeaderboardPeriod, LeaderboardResult, SchoolClass } from '@/api/types';
+import type { Continent, Difficulty, LeaderboardMode, LeaderboardPeriod, LeaderboardResult, SchoolClass } from '@/api/types';
 import { getLeaderboard } from '@/service/quizService';
 import AppLoadingSpinner from './AppLoadingSpinner';
-import { gameText } from './gameText';
+import { continentName, gameText } from './gameText';
 import styles from './ui.module.css';
 
 const LEADERBOARD_MODES: LeaderboardMode[] = [
@@ -26,6 +26,8 @@ type LeaderboardPanelProps = {
   isLoggedIn: boolean;
   classes: SchoolClass[];
   mode: LeaderboardMode;
+  // Lestvica velja za celino, izbrano za igro
+  continent: Continent;
   difficulty: Difficulty;
   onModeChange: (mode: LeaderboardMode) => void;
   // Ob spremembi se lestvica naloži znova, npr. po končani igri
@@ -38,6 +40,7 @@ function LeaderboardPanel({
   isLoggedIn,
   classes,
   mode,
+  continent,
   difficulty: initialDifficulty,
   onModeChange,
   refreshKey,
@@ -53,12 +56,12 @@ function LeaderboardPanel({
   // Ugotovi državo nima maturitetne različice
   const effectiveDifficulty = mode === 'guess_country' ? 'standard' : difficulty;
   const activeClassId = classes.some(({ id }) => id === classId) ? classId : '';
-  const key = [mode, effectiveDifficulty, period, activeClassId, refreshKey, isLoggedIn].join('|');
+  const key = [mode, continent, effectiveDifficulty, period, activeClassId, refreshKey, isLoggedIn].join('|');
   const isLoading = result?.key !== key;
 
   useEffect(() => {
     let cancelled = false;
-    getLeaderboard({ mode, difficulty: effectiveDifficulty, period, classId: activeClassId || null })
+    getLeaderboard({ mode, continent, difficulty: effectiveDifficulty, period, classId: activeClassId || null })
       .then((data) => {
         if (cancelled) return;
         setResult({ key, data });
@@ -82,6 +85,8 @@ function LeaderboardPanel({
 
   const content: LeaderboardContent = {
     ...text,
+    // Celina je v nadnaslovu, da značka obdobja ostane kratka
+    eyebrow: `${text.eyebrow} · ${continentName(continent).toUpperCase()}`,
     periodLabel: activeClassId ? classes.find(({ id }) => id === activeClassId)?.name : text.periods[period],
   };
 

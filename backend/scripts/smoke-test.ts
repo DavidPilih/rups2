@@ -3,11 +3,15 @@
 //   npm run test:smoke
 import assert from "node:assert/strict";
 import { seedQuestions } from "../src/db/seedQuestions.js";
+import { seedQuestionsNorthAmerica } from "../src/db/seedQuestionsNorthAmerica.js";
+import { seedQuestionsSouthAmerica } from "../src/db/seedQuestionsSouthAmerica.js";
 import { shapeForQuestion } from "../src/featureShapes.js";
-import { scoreShapeAnswer } from "../src/scoring.js";
+import { scoreCountryAnswer, scoreShapeAnswer } from "../src/scoring.js";
 
 const API = process.env.API_URL ?? "http://localhost:8080/api";
-const coordinates = new Map(seedQuestions.map(({ id, lng, lat }) => [id, { lng, lat }]));
+const coordinates = new Map(
+  [...seedQuestions, ...seedQuestionsNorthAmerica, ...seedQuestionsSouthAmerica].map(({ id, lng, lat }) => [id, { lng, lat }]),
+);
 
 const call = async (path: string, { token, body, method }: { token?: string; body?: unknown; method?: string } = {}) => {
   const response = await fetch(`${API}${path}`, {
@@ -55,6 +59,13 @@ assert.equal(alps.distanceKm, 0);
 const farFromAlps = scoreShapeAnswer({ lng: 2.35, lat: 48.85 }, shapeForQuestion(4001)!);
 assert.equal(farFromAlps.correctness, "no");
 step("točkovanje do reke in gorstva");
+
+// Amerika: klik v St. Louisu je na Mississippiju, klik pri Aconcagui je v Andih, klik v Manausu je v Braziliji
+assert.equal(scoreShapeAnswer({ lng: -90.19, lat: 38.63 }, shapeForQuestion(108001)!).correctness, "yes");
+assert.equal(scoreShapeAnswer({ lng: -70.0, lat: -32.65 }, shapeForQuestion(204001)!).distanceKm, 0);
+assert.equal(scoreCountryAnswer({ lng: -60.02, lat: -3.12 }, { lng: 0, lat: 0 }, "Brazil").points, 1000);
+assert.equal(scoreCountryAnswer({ lng: -58.38, lat: -34.6 }, { lng: 0, lat: 0 }, "Brazil").correctness, "no");
+step("točkovanje v Severni in Južni Ameriki");
 
 const anna = await register("ana");
 const bor = await register("bor");
@@ -150,6 +161,54 @@ assert.equal(guessResult.score, 0);
 const guessBoard = (await call("/leaderboard?mode=guess_country&period=week")).data;
 assert.ok(guessBoard.some((entry: { name: string }) => entry.name === bor.username));
 step("Ugotovi državo na lestvici");
+
+// Celine: vprašanja, lestvice, napake in naloge so ločene po celini
+const invalidContinent = await call("/quiz/games", { token: anna.token, body: { mode: "capitals", continent: "asia" } });
+assert.equal(invalidContinent.status, 400);
+const naCapitals = (await call("/quiz/games", { token: anna.token, body: { mode: "capitals", continent: "north_america" } })).data;
+assert.equal(naCapitals.continent, "north_america");
+assert.ok(naCapitals.questions.every((q: { id: number }) => q.id >= 100000 && q.id < 200000));
+const naSummary = await play(anna.token, naCapitals, (id) => coordinates.get(id)!);
+assert.equal(naSummary.score, 10000);
+assert.equal(naSummary.continent, "north_america");
+// Rekord v Evropi ne šteje za Severno Ameriko
+assert.equal(naSummary.isPersonalBest, true);
+const naBoard = (await call("/leaderboard?mode=capitals&continent=north_america&period=week")).data;
+assert.ok(naBoard.some((entry: { name: string }) => entry.name === anna.username));
+
+const saCountries = (await call("/quiz/games", { token: cene.token, body: { mode: "countries", continent: "south_america" } })).data;
+assert.ok(saCountries.questions.every((q: { id: number }) => q.id >= 200000));
+await play(cene.token, saCountries, () => ({ lng: 15, lat: 46 }));
+const saBoard = (await call("/leaderboard?mode=countries&continent=south_america&period=week")).data;
+const euBoard = (await call("/leaderboard?mode=countries&continent=europe&period=week")).data;
+assert.ok(saBoard.some((entry: { name: string }) => entry.name === cene.username));
+assert.ok(!euBoard.some((entry: { name: string }) => entry.name === cene.username));
+assert.equal((await call("/leaderboard?mode=countries&continent=mars")).status, 400);
+step("igre in lestvice po celinah");
+
+const ceneStats = (await call("/me/stats", { token: cene.token })).data;
+assert.equal(ceneStats.mistakesDueByContinent.europe, 0);
+assert.ok(ceneStats.mistakesDueByContinent.south_america > 0);
+const euMistakes = await call("/quiz/games", { token: cene.token, body: { mode: "mistakes", continent: "europe" } });
+assert.equal(euMistakes.status, 409);
+const saMistakes = await call("/quiz/games", { token: cene.token, body: { mode: "mistakes", continent: "south_america" } });
+assert.equal(saMistakes.status, 201);
+assert.ok(saMistakes.data.questions.every((q: { id: number }) => q.id >= 200000));
+step("ponavljanje napak po celinah");
+
+const saGuess = (await call("/country-guess/games", { body: { continent: "south_america" } })).data;
+assert.equal(saGuess.continent, "south_america");
+assert.ok(saGuess.questions.every((q: { id: number }) => q.id >= 201 && q.id < 300));
+const naAssignment = await call(`/classes/${created.data.id}/assignments`, {
+  token: anna.token,
+  body: { title: "Reke Severne Amerike", topics: ["waters"], questionCount: 5, continent: "north_america" },
+});
+assert.equal(naAssignment.status, 201, JSON.stringify(naAssignment.data));
+assert.equal(naAssignment.data.continent, "north_america");
+const assignmentGame = (await call("/quiz/games", { token: bor.token, body: { assignmentId: naAssignment.data.id } })).data;
+assert.equal(assignmentGame.continent, "north_america");
+assert.ok(assignmentGame.questions.every((q: { id: number }) => q.id >= 100000 && q.id < 200000));
+step("Ugotovi državo in razredna naloga za Ameriko");
 
 const stats = (await call("/me/stats", { token: anna.token })).data;
 assert.ok(stats.games >= 3);

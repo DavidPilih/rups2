@@ -2,7 +2,17 @@ import { notInArray, sql } from "drizzle-orm";
 import { db, pool } from "./index.js";
 import { guessCountries, questions } from "./schema.js";
 import { seedGuessCountries } from "./seedGuessCountries.js";
-import { seedQuestions } from "./seedQuestions.js";
+import { seedQuestions as europeQuestions } from "./seedQuestions.js";
+import { seedQuestionsNorthAmerica } from "./seedQuestionsNorthAmerica.js";
+import { seedQuestionsSouthAmerica } from "./seedQuestionsSouthAmerica.js";
+
+// Evropska vprašanja nimajo celine zapisane, ker so bila prva
+const seedQuestions = [
+  ...europeQuestions.map((question) => ({ ...question, continent: question.continent ?? ("europe" as const) })),
+  ...seedQuestionsNorthAmerica,
+  ...seedQuestionsSouthAmerica,
+];
+const guessCountries_ = seedGuessCountries.map((country) => ({ ...country, continent: country.continent ?? ("europe" as const) }));
 
 // Ob ponovnem zagonu obstoječa vprašanja posodobi in odstrani tista, ki jih ni več v seznamu
 try {
@@ -19,6 +29,7 @@ try {
       .onConflictDoUpdate({
         target: questions.id,
         set: {
+          continent: sql`excluded.continent`,
           category: sql`excluded.category`,
           prompt: sql`excluded.prompt`,
           hint: sql`excluded.hint`,
@@ -33,16 +44,17 @@ try {
     await tx.delete(guessCountries).where(
       notInArray(
         guessCountries.id,
-        seedGuessCountries.map(({ id }) => id),
+        guessCountries_.map(({ id }) => id),
       ),
     );
     await tx
       .insert(guessCountries)
-      .values(seedGuessCountries)
+      .values(guessCountries_)
       .onConflictDoUpdate({
         target: guessCountries.id,
         set: {
           name: sql`excluded.name`,
+          continent: sql`excluded.continent`,
           mapCountries: sql`excluded.map_countries`,
           aliases: sql`excluded.aliases`,
         },

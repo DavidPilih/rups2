@@ -12,11 +12,14 @@ import {
   quizGames,
   userQuestionStats,
   users,
+  type Continent,
   type Difficulty,
   type QuizGame,
 } from "../db/schema.js";
 import { shapeForQuestion } from "../featureShapes.js";
 import {
+  DEFAULT_CONTINENT,
+  isContinent,
   isQuizMode,
   MASTERED_BOX,
   MATURA_SECONDS_PER_QUESTION,
@@ -61,7 +64,7 @@ const lockGame = async (tx: Transaction, gameId: string, userId: string | null) 
 };
 
 const assignmentMembership = async (tx: Transaction, assignmentId: string, userId: string, lock = false) => {
-  const query = tx.select({ questionIds: classAssignments.questionIds, ownerId: classes.ownerId })
+  const query = tx.select({ questionIds: classAssignments.questionIds, continent: classAssignments.continent, ownerId: classes.ownerId })
     .from(classAssignments)
     .innerJoin(classes, eq(classes.id, classAssignments.classId))
     .innerJoin(classMembers, and(eq(classMembers.classId, classes.id), eq(classMembers.userId, userId)))
@@ -86,29 +89,31 @@ const startAssignment = (assignmentId: string, userId: string) =>
     if (existing) await tx.delete(quizGames).where(eq(quizGames.id, existing.id));
 
     const [game] = await tx.insert(quizGames)
-      .values({ userId, mode: "mix", assignmentId, questionIds: assignment.questionIds })
+      .values({ userId, mode: "mix", continent: assignment.continent, assignmentId, questionIds: assignment.questionIds })
       .returning();
     return game;
   });
 
-const randomQuestionIds = async (mode: keyof typeof QUIZ_MODE_CATEGORIES) => {
+const randomQuestionIds = async (mode: keyof typeof QUIZ_MODE_CATEGORIES, continent: Continent) => {
   const rows = await db
     .select({ id: questions.id })
     .from(questions)
-    .where(inArray(questions.category, [...QUIZ_MODE_CATEGORIES[mode]]))
+    .where(and(inArray(questions.category, [...QUIZ_MODE_CATEGORIES[mode]]), eq(questions.continent, continent)))
     .orderBy(sql`random()`)
     .limit(QUESTIONS_PER_GAME);
   return rows.map(({ id }) => id);
 };
 
-// Vprašanja, na katera je igralec odgovoril napačno ali delno in so po razporedu ponavljanja na vrsti
-const dueMistakeIds = async (userId: string) => {
+// Vprašanja izbrane celine, na katera je igralec odgovoril napačno ali delno in so po razporedu ponavljanja na vrsti
+const dueMistakeIds = async (userId: string, continent: Continent) => {
   const rows = await db
     .select({ id: userQuestionStats.questionId })
     .from(userQuestionStats)
+    .innerJoin(questions, eq(questions.id, userQuestionStats.questionId))
     .where(
       and(
         eq(userQuestionStats.userId, userId),
+        eq(questions.continent, continent),
         lt(userQuestionStats.box, MASTERED_BOX),
         lte(userQuestionStats.dueAt, new Date()),
         or(gt(userQuestionStats.wrongCount, 0), gt(userQuestionStats.partialCount, 0)),
@@ -164,6 +169,7 @@ const finishGame = async (tx: Transaction, game: QuizGame) => {
       gameId: finished.id,
       userId: finished.userId,
       mode: finished.mode,
+      continent: finished.continent,
       difficulty: finished.difficulty,
       score: finished.score,
       correct: finished.correct,
@@ -177,10 +183,16 @@ const finishGame = async (tx: Transaction, game: QuizGame) => {
 export const quizRouter = Router();
 quizRouter.use(optionalAuth);
 
-// Ustvari igro: { mode, difficulty } ali { challengeId } za izziv prijatelja
+// Ustvari igro: { mode, difficulty, continent } ali { challengeId } za izziv prijatelja
 quizRouter.post("/games", async (req, res) => {
   const userId: string | null = res.locals.userId;
-  const { mode: requestedMode, difficulty: requestedDifficulty = "standard", challengeId, assignmentId } = (req.body ?? {}) as Record<string, unknown>;
+  const {
+    mode: requestedMode,
+    difficulty: requestedDifficulty = "standard",
+    continent: requestedContinent = DEFAULT_CONTINENT,
+    challengeId,
+    assignmentId,
+  } = (req.body ?? {}) as Record<string, unknown>;
 
   if (assignmentId !== undefined) {
     if (!userId) throw httpError(401, "Za reševanje naloge se prijavi");
@@ -189,13 +201,14 @@ quizRouter.post("/games", async (req, res) => {
     }
     const game = await startAssignment(assignmentId, userId);
     res.status(201).json({
-      id: game.id, mode: game.mode, difficulty: game.difficulty, timeLimitSec: null,
+      id: game.id, mode: game.mode, continent: game.continent, difficulty: game.difficulty, timeLimitSec: null,
       questions: await publicQuestions(game.questionIds, game.difficulty),
     });
     return;
   }
 
   let mode: QuizGame["mode"];
+  let continent: Continent;
   let difficulty: Difficulty;
   let questionIds: number[];
 
@@ -205,7 +218,7 @@ quizRouter.post("/games", async (req, res) => {
       return;
     }
     const [source] = await db
-      .select({ mode: quizGames.mode, difficulty: quizGames.difficulty, questionIds: quizGames.questionIds })
+      .select({ mode: quizGames.mode, continent: quizGames.continent, difficulty: quizGames.difficulty, questionIds: quizGames.questionIds })
       .from(challenges)
       .innerJoin(quizGames, eq(quizGames.id, challenges.sourceGameId))
       .where(eq(challenges.id, challengeId));
@@ -213,26 +226,29 @@ quizRouter.post("/games", async (req, res) => {
       res.status(404).json({ error: "Izziv ne obstaja" });
       return;
     }
-    ({ mode, difficulty, questionIds } = source);
+    ({ mode, continent, difficulty, questionIds } = source);
   } else {
-    if (!isQuizMode(requestedMode) || !isDifficulty(requestedDifficulty)) {
-      res.status(400).json({ error: "Telo zahteve mora vsebovati veljaven mode in difficulty (standard ali matura)" });
+    if (!isQuizMode(requestedMode) || !isDifficulty(requestedDifficulty) || !isContinent(requestedContinent)) {
+      res.status(400).json({
+        error: "Telo zahteve mora vsebovati veljaven mode, difficulty (standard ali matura) in continent (europe, north_america ali south_america)",
+      });
       return;
     }
     mode = requestedMode;
+    continent = requestedContinent;
     difficulty = requestedDifficulty;
     if (requestedMode === "mistakes") {
       if (!userId) {
         res.status(401).json({ error: "Za ponavljanje napak se prijavi" });
         return;
       }
-      questionIds = await dueMistakeIds(userId);
+      questionIds = await dueMistakeIds(userId, continent);
       if (questionIds.length === 0) {
         res.status(409).json({ error: "Trenutno nimaš napak za ponavljanje. Odigraj kakšen kviz in se vrni." });
         return;
       }
     } else {
-      questionIds = await randomQuestionIds(requestedMode);
+      questionIds = await randomQuestionIds(requestedMode, continent);
     }
   }
 
@@ -243,12 +259,13 @@ quizRouter.post("/games", async (req, res) => {
 
   const [game] = await db
     .insert(quizGames)
-    .values({ userId, mode, difficulty, questionIds, challengeId: (challengeId as string | undefined) ?? null })
+    .values({ userId, mode, continent, difficulty, questionIds, challengeId: (challengeId as string | undefined) ?? null })
     .returning({ id: quizGames.id });
 
   res.status(201).json({
     id: game.id,
     mode,
+    continent,
     difficulty,
     timeLimitSec: timeLimitSec(difficulty),
     questions: await publicQuestions(questionIds, difficulty),
@@ -353,10 +370,13 @@ quizRouter.post("/games/:gameId/finish", async (req, res) => {
     const game = await finishGame(tx, await lockGame(tx, req.params.gameId, userId));
     const answers = await answeredRounds(tx, game.id);
     const complete = game.position >= game.questionIds.length;
-    const best = game.userId && !game.assignmentId ? await previousBest(tx, game.userId, game.mode, game.difficulty, game.id) : null;
+    const best = game.userId && !game.assignmentId
+      ? await previousBest(tx, game.userId, { mode: game.mode, continent: game.continent, difficulty: game.difficulty }, game.id)
+      : null;
     return {
       gameId: game.id,
       mode: game.mode,
+      continent: game.continent,
       difficulty: game.difficulty,
       score: game.score,
       correct: game.correct,
@@ -373,7 +393,7 @@ quizRouter.post("/games/:gameId/finish", async (req, res) => {
 
   const weeklyRank =
     summary.saved && userId && !summary.assignmentId && summary.mode !== "mistakes"
-      ? await playerRank(userId, { mode: summary.mode, difficulty: summary.difficulty, period: "week" })
+      ? await playerRank(userId, { mode: summary.mode, continent: summary.continent, difficulty: summary.difficulty, period: "week" })
       : null;
 
   res.json({ ...summary, weeklyRank: weeklyRank?.rank ?? null });

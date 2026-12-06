@@ -1,4 +1,4 @@
-import type { Difficulty, LeaderboardMode, LngLat, QuizMode } from '@/api/types';
+import type { Continent, Difficulty, LeaderboardMode, LngLat, QuizMode } from '@/api/types';
 
 // Besedila so namenjena srednješolcem: neposredna, kratka, brez otroškega nagrajevanja.
 // Poudarek je na napredku in pripravi na test oziroma maturo (glej docs/srednjesolci.md).
@@ -68,6 +68,25 @@ const modeTexts: Record<QuizMode | 'guess_country', ModeText> = {
   },
 };
 
+// Opisi načinov, ki se razlikujejo po celini; ostali načini imajo skupen opis
+const continentModeDescriptions: Record<Continent, Partial<Record<QuizMode, string>>> = {
+  europe: {},
+  north_america: {
+    capitals: 'Prestolnice Severne in Srednje Amerike ter Karibov, od Ottawe do Port of Spaina.',
+    regions: 'Silicijeva dolina, Rjavi pas, koruzni pas, makiladore, Panamski prekop …',
+  },
+  south_america: {
+    capitals: 'Prestolnice vseh 12 držav; pri Boliviji šteje tudi Sucre.',
+    regions: 'Lok krčenja Amazonije, litijev trikotnik, Itaipú, Chuquicamata …',
+  },
+};
+
+const continents: Record<Continent, { name: string; description: string }> = {
+  europe: { name: 'Evropa', description: 'Od Islandije do Urala in Kavkaza' },
+  north_america: { name: 'Severna Amerika', description: 'Z Mehiko, Srednjo Ameriko in Karibi' },
+  south_america: { name: 'Južna Amerika', description: 'Od Kolumbije do Ognjene zemlje' },
+};
+
 const categoryNames: Record<string, string> = {
   capitals: 'Glavna mesta',
   countries: 'Države',
@@ -82,11 +101,14 @@ const categoryNames: Record<string, string> = {
 
 export const gameText = {
   metadata: {
-    title: 'Meridiani | Geografija Evrope',
-    description: 'Vadi geografijo Evrope na zemljevidu: prestolnice, relief, reke, morja in regije. Za srednješolce in maturante.',
+    title: 'Meridiani | Geografija Evrope in Amerike',
+    description:
+      'Vadi geografijo Evrope, Severne in Južne Amerike na zemljevidu: prestolnice, relief, reke, morja in regije. Za srednješolce in maturante.',
   },
   modeTexts,
   categoryNames,
+  continents,
+  continentLabel: 'Celina',
   difficulty: {
     label: 'Težavnost',
     options: {
@@ -203,8 +225,8 @@ export const gameText = {
     description: 'Vsaka igra ima 10 vprašanj in največ 10.000 točk.',
     steps: [
       {
-        title: 'Izberi način in težavnost.',
-        description: 'Običajno ima namige in nima časovne omejitve. Matura je brez namigov, s 25 s na vprašanje in strožjim točkovanjem.',
+        title: 'Izberi celino, način in težavnost.',
+        description: 'Evropa, Severna ali Južna Amerika. Običajno ima namige in nima časovne omejitve. Matura je brez namigov, s 25 s na vprašanje in strožjim točkovanjem.',
       },
       {
         title: 'Klikni in oddaj.',
@@ -229,7 +251,7 @@ export const gameText = {
     pausedTitle: 'Igra je ustavljena',
     chooseModeTitle: 'Kaj boš vadil?',
     pausedDescription: 'Nadaljuj ali začni znova.',
-    chooseModeDescription: 'Izberi težavnost in način.',
+    chooseModeDescription: 'Izberi celino, težavnost in način.',
     resume: 'Nadaljuj',
     newGame: 'Nova igra',
   },
@@ -248,6 +270,7 @@ export const gameText = {
     mastered: 'Obvladanih vprašanj',
     mistakes: 'Za ponoviti',
     reviewNow: (count: number) => `Ponovi ${count} vprašanj`,
+    reviewContinent: (count: number, continent: string) => `${continent}: ponovi ${count}`,
     noReview: 'Nič ni na vrsti za ponavljanje.',
     progressTitle: 'Zadnje igre',
     progressEmpty: 'Odigraj nekaj iger in tu boš videl svoj napredek.',
@@ -325,11 +348,20 @@ export const gameText = {
   },
   footer: {
     name: 'Meridiani',
-    description: 'Geografija Evrope za srednje šole',
+    description: 'Geografija Evrope in Amerike za srednje šole',
   },
 } as const;
 
 export const modeName = (mode: QuizMode | LeaderboardMode) => modeTexts[mode].name;
+
+export const continentName = (continent: Continent) => continents[continent].name;
+
+// Ime načina s celino, npr. »Glavna mesta · Severna Amerika«
+export const modeWithContinent = (mode: QuizMode | LeaderboardMode, continent: Continent) =>
+  `${modeName(mode)} · ${continentName(continent)}`;
+
+export const modeDescription = (mode: QuizMode | 'guess_country', continent: Continent) =>
+  (mode !== 'guess_country' && continentModeDescriptions[continent][mode]) || modeTexts[mode].description;
 
 export const formatTime = (milliseconds: number) => {
   const totalSeconds = Math.floor(milliseconds / 1000);

@@ -58,7 +58,12 @@ export const finishQuizGame = async (gameId: string): Promise<QuizSummary> =>
 
 // Lastno mesto je v glavah odgovora, zato tukaj ne uporabimo requestJson
 export const getLeaderboard = async (query: LeaderboardQuery, authorization?: string | null): Promise<LeaderboardResult> => {
-  const params = new URLSearchParams({ mode: query.mode, difficulty: query.difficulty, period: query.period });
+  const params = new URLSearchParams({
+    mode: query.mode,
+    continent: query.continent,
+    difficulty: query.difficulty,
+    period: query.period,
+  });
   if (query.classId) params.set('classId', query.classId);
   const response = await fetch(`${API_BASE_URL}/leaderboard?${params}`, {
     headers: authorization ? { Authorization: authorization } : {},

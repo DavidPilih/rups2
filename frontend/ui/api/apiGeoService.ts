@@ -1,4 +1,5 @@
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
+import americasGeoData from './americas.geo.json';
 import europeGeoData from './europe.geo.json';
 import { requestJson } from './api';
 import type { MapGeoData } from './types';
@@ -69,7 +70,13 @@ const parseMapGeoData = (value: unknown): MapGeoData => {
   return value;
 };
 
-export const getBundledMapGeoData = (): MapGeoData => europeGeoData as FeatureCollection;
+// Evropa in Amerika v enem sloju, da je ob menjavi celine treba zemljevid le premakniti
+const bundledMapGeoData: MapGeoData = {
+  type: 'FeatureCollection',
+  features: [...(europeGeoData as FeatureCollection).features, ...(americasGeoData as FeatureCollection).features],
+};
+
+export const getBundledMapGeoData = (): MapGeoData => bundledMapGeoData;
 
 export const getMapGeoData = async (signal?: AbortSignal): Promise<MapGeoData> => {
   const data = await requestJson('/geojson', { signal });

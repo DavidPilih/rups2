@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
 import { questions } from "../db/schema.js";
@@ -43,7 +43,8 @@ questionsRouter.get("/", async (req, res) => {
       fact: questions.fact,
     })
     .from(questions)
-    .where(eq(questions.category, gameModeCategories[type]))
+    // Stari odjemalci poznajo samo Evropo
+    .where(and(eq(questions.category, gameModeCategories[type]), eq(questions.continent, "europe")))
     .orderBy(sql`random()`)
     .limit(QUESTIONS_PER_GAME);
 

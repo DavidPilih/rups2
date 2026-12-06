@@ -1,6 +1,7 @@
 import { Card } from '@meridiani/components';
-import type { Difficulty } from '@/api/types';
-import { gameText } from './gameText';
+import type { Continent, Difficulty } from '@/api/types';
+import { CONTINENTS } from './continents';
+import { gameText, modeDescription } from './gameText';
 import type { GameMode } from './useGame';
 import styles from './ui.module.css';
 
@@ -33,15 +34,61 @@ export function DifficultySwitch({ value, onChange }: DifficultySwitchProps) {
   );
 }
 
+type ContinentSwitchProps = {
+  value: Continent;
+  onChange: (continent: Continent) => void;
+};
+
+// Celina velja za vse načine; zemljevid se ob izbiri premakne nanjo
+export function ContinentSwitch({ value, onChange }: ContinentSwitchProps) {
+  return (
+    <span className={styles.difficulty}>
+      <span className={`${styles.segmented} ${styles.continents}`} role="radiogroup" aria-label={gameText.continentLabel}>
+        {CONTINENTS.map((continent) => (
+          <button
+            key={continent}
+            type="button"
+            role="radio"
+            aria-checked={value === continent}
+            className={styles.segment}
+            onClick={() => onChange(continent)}
+          >
+            {gameText.continents[continent].name}
+          </button>
+        ))}
+      </span>
+      <span className={styles.difficultyHint}>{gameText.continents[value].description}</span>
+    </span>
+  );
+}
+
+type GameOptionsProps = {
+  continent: Continent;
+  difficulty: Difficulty;
+  onContinentChange: (continent: Continent) => void;
+  onDifficultyChange: (difficulty: Difficulty) => void;
+};
+
+// V opisu modala (element <p>), zato samo elementi span
+export function GameOptions({ continent, difficulty, onContinentChange, onDifficultyChange }: GameOptionsProps) {
+  return (
+    <span className={styles.gameOptions}>
+      <ContinentSwitch value={continent} onChange={onContinentChange} />
+      <DifficultySwitch value={difficulty} onChange={onDifficultyChange} />
+    </span>
+  );
+}
+
 type ModeCardsProps = {
   modes: GameMode[];
+  continent: Continent;
   loadingModeId: string | null;
   isLoggedIn: boolean;
   mistakesDue: number | null;
   onSelect: (mode: GameMode) => void;
 };
 
-export function ModeCards({ modes, loadingModeId, isLoggedIn, mistakesDue, onSelect }: ModeCardsProps) {
+export function ModeCards({ modes, continent, loadingModeId, isLoggedIn, mistakesDue, onSelect }: ModeCardsProps) {
   return modes.map((mode) => {
     const needsLogin = mode.kind === 'map' && mode.requiresLogin && !isLoggedIn;
     const isMistakes = mode.kind === 'map' && mode.mode === 'mistakes';
@@ -60,7 +107,9 @@ export function ModeCards({ modes, loadingModeId, isLoggedIn, mistakesDue, onSel
       >
         <span className={styles.modeTag}>{mode.tag}</span>
         <span className={styles.modeTitle}>{mode.name}</span>
-        <span className={styles.modeDescription}>{mode.description}</span>
+        <span className={styles.modeDescription}>
+          {modeDescription(mode.kind === 'map' ? mode.mode : 'guess_country', continent)}
+        </span>
         <span className={styles.modeAction}>
           {loadingModeId === mode.id ? gameText.modes.loadingAction : (status ?? gameText.modes.startAction)}
           {loadingModeId !== mode.id && !status && <span aria-hidden="true"> {gameText.modes.actionArrow}</span>}
