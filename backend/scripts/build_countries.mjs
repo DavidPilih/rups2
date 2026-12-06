@@ -1,34 +1,55 @@
 // Iz podatkov o državah (github.com/datasets/geo-countries, Natural Earth, javna domena) izvleče
-// države Severne in Južne Amerike v enaki obliki, kot je europe.geo.json (lastnost country).
+// države izbrane celine v enaki obliki, kot je europe.geo.json (lastnost country).
 //
 // Obrisi so poenostavljeni (Douglas-Peucker, ~1 km) in zaokroženi na ~10 m, ker so Kanada,
-// Grenlandija in Čile v izvirniku zelo podrobni. Odstranjeni so samo drobni otočki, ki na
-// zemljevidu niso vidni, zato točkovanje držav ostane enako natančno kot pri Evropi.
+// Grenlandija, Čile, Indonezija in Japonska v izvirniku zelo podrobni. Odstranjeni so samo drobni
+// otočki, ki na zemljevidu niso vidni, zato točkovanje držav ostane enako natančno kot pri Evropi.
 //
 // Uporaba:
-//   node scripts/build_americas_countries.mjs <pot do countries.geojson>
+//   node scripts/build_countries.mjs <americas|asia> <pot do countries.geojson>
 //
-// Rezultat se zapiše v src/data/americas.geo.json in ../frontend/ui/api/americas.geo.json.
+// Rezultat se zapiše v src/data/<celina>.geo.json in ../frontend/ui/api/<celina>.geo.json.
+// Evropa (europe.geo.json) je starejša in ni nastala s to skripto.
 import { readFileSync, writeFileSync } from "node:fs";
 
-const SOURCE = process.argv[2] ?? "countries.geojson";
-const OUTPUTS = [
-  new URL("../src/data/americas.geo.json", import.meta.url),
-  new URL("../../frontend/ui/api/americas.geo.json", import.meta.url),
-];
+// Imena v izvirnih podatkih za vsako datoteko z obrisi
+const REGIONS = {
+  // Srednja Amerika in Karibi spadajo k Severni Ameriki
+  americas: [
+    "Canada", "United States of America", "Mexico", "Greenland", "Saint Pierre and Miquelon", "Bermuda",
+    "Guatemala", "Belize", "Honduras", "El Salvador", "Nicaragua", "Costa Rica", "Panama",
+    "Cuba", "US Naval Base Guantanamo Bay", "Jamaica", "Haiti", "Dominican Republic", "Puerto Rico", "The Bahamas",
+    "Turks and Caicos Islands", "Cayman Islands", "British Virgin Islands", "United States Virgin Islands",
+    "Anguilla", "Saint Martin", "Sint Maarten", "Saint Barthelemy", "Antigua and Barbuda", "Saint Kitts and Nevis",
+    "Montserrat", "Dominica", "Saint Lucia", "Saint Vincent and the Grenadines", "Barbados", "Grenada",
+    "Trinidad and Tobago", "Aruba", "Curaçao",
+    "Colombia", "Venezuela", "Guyana", "Suriname", "Ecuador", "Peru", "Brazil", "Bolivia", "Paraguay",
+    "Chile", "Argentina", "Uruguay", "Falkland Islands", "South Georgia and the Islands",
+    "Southern Patagonian Ice Field", "Brazilian Island",
+  ],
+  // Rusija, Turčija in Ciper so že v europe.geo.json; Egipt spada k Afriki.
+  // Kozmodrom Bajkonur in ledenik Siachen sta v izvirniku ločeni ozemlji, brez njiju bi bili v obrisu luknji.
+  asia: [
+    "Georgia", "Armenia", "Azerbaijan",
+    "Syria", "Lebanon", "Israel", "Palestine", "Jordan", "Iraq", "Iran", "Kuwait", "Saudi Arabia",
+    "Bahrain", "Qatar", "United Arab Emirates", "Oman", "Yemen",
+    "Kazakhstan", "Baykonur Cosmodrome", "Uzbekistan", "Turkmenistan", "Kyrgyzstan", "Tajikistan", "Afghanistan",
+    "Pakistan", "India", "Siachen Glacier", "Nepal", "Bhutan", "Bangladesh", "Sri Lanka", "Maldives",
+    "China", "Hong Kong S.A.R.", "Macao S.A.R", "Taiwan", "Mongolia", "North Korea", "South Korea", "Japan",
+    "Myanmar", "Thailand", "Laos", "Cambodia", "Vietnam", "Malaysia", "Singapore", "Brunei",
+    "Indonesia", "East Timor", "Philippines",
+  ],
+};
 
-// Imena v izvirnih podatkih; Srednja Amerika in Karibi spadajo k Severni Ameriki
-const COUNTRIES = [
-  "Canada", "United States of America", "Mexico", "Greenland", "Saint Pierre and Miquelon", "Bermuda",
-  "Guatemala", "Belize", "Honduras", "El Salvador", "Nicaragua", "Costa Rica", "Panama",
-  "Cuba", "US Naval Base Guantanamo Bay", "Jamaica", "Haiti", "Dominican Republic", "Puerto Rico", "The Bahamas",
-  "Turks and Caicos Islands", "Cayman Islands", "British Virgin Islands", "United States Virgin Islands",
-  "Anguilla", "Saint Martin", "Sint Maarten", "Saint Barthelemy", "Antigua and Barbuda", "Saint Kitts and Nevis",
-  "Montserrat", "Dominica", "Saint Lucia", "Saint Vincent and the Grenadines", "Barbados", "Grenada",
-  "Trinidad and Tobago", "Aruba", "Curaçao",
-  "Colombia", "Venezuela", "Guyana", "Suriname", "Ecuador", "Peru", "Brazil", "Bolivia", "Paraguay",
-  "Chile", "Argentina", "Uruguay", "Falkland Islands", "South Georgia and the Islands",
-  "Southern Patagonian Ice Field", "Brazilian Island",
+const [REGION, SOURCE = "countries.geojson"] = process.argv.slice(2);
+const COUNTRIES = REGIONS[REGION];
+if (!COUNTRIES) {
+  console.error(`Uporaba: node scripts/build_countries.mjs <${Object.keys(REGIONS).join("|")}> <countries.geojson>`);
+  process.exit(1);
+}
+const OUTPUTS = [
+  new URL(`../src/data/${REGION}.geo.json`, import.meta.url),
+  new URL(`../../frontend/ui/api/${REGION}.geo.json`, import.meta.url),
 ];
 
 const TOLERANCE = 0.01;
