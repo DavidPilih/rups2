@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<title>Končno tehnično poročilo – Tine Jereb</title>
+<link rel="stylesheet" href="porocilo.css">
+</head>
+<body>
+
+<h1>Končno tehnično poročilo</h1>
+<p class="meta">Tine Jereb (TineJereb) · 7. december 2026</p>
+
+<h2>Pregled prispevka</h2>
+<p>Meridiani je spletna učna igra iz geografije za dijake srednjih šol. Igralec dobi nalogo, klikne na zemljevid in dobi točke glede na oddaljenost od pravilnega odgovora. Odjemalec uporablja Next.js, React in MapLibre, strežnik pa Express, PostgreSQL z Drizzle ORM. Moj prispevek obsega dva sklopa: analitiko razreda za učitelja in razširitev igre na Azijo. Poročilo opisuje stanje na veji main (commiti od <code>d9a99f7</code> do <code>4f265a9</code>).</p>
+
+<h2>Izbira tehnologij</h2>
+<ul>
+  <li><b>SQL v bazi za analitiko</b> namesto računanja v strežniku: PostgreSQL deleže, mediane in tedne izračuna v eni poizvedbi, strežnik pa prenese le rezultat.</li>
+  <li><b>SVG in CSS za grafe</b> namesto knjižnice za grafe: enak pristop kot pri grafu v profilu, brez dodatne kode za prenos.</li>
+  <li><b>Obstoječi podatki namesto novih tabel:</b> vse, kar analitika potrebuje, je že v tabelah <code>quiz_games</code> in <code>quiz_answers</code>, zato migracija ni bila potrebna.</li>
+  <li><b>Postopek za novo celino</b> iz tehnične dokumentacije: Azija je dodana po istem vzorcu kot Amerika, s posplošeno skripto za obrise.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Učitelji aplikacijo odpirajo tudi na šolskih računalnikih in telefonih, zato je majhen prenos pomembnejši od bogatih grafov. Ker so vse plasti že poznale celino, je bila za Azijo v bazi potrebna le ena nova vrednost enuma.</p>
+
+<h2>Analitika razreda</h2>
+<p>Prej je učitelj videl samo rezultate posamezne naloge. Analitika pokaže cel razred: kako dijaki obvladajo kategorije, katera vprašanja so najtežja, kako redno vadijo in kdo zaostaja. Dostopna je samo lastniku razreda (<code>GET /api/classes/:id/analytics</code>, 403 za člane, 404 za nečlane), z neobveznim filtrom celine.</p>
+<table>
+  <tr><th>Del</th><th>Vsebina</th></tr>
+  <tr><td>Povzetek</td><td>Dijaki, aktivni ta teden, igre, odgovori, delež pravilnih</td></tr>
+  <tr><td>Kategorije</td><td>Delež pravilnih po kategorijah, od najslabše; barvne vrstice</td></tr>
+  <tr><td>Najtežja vprašanja</td><td>10 vprašanj z najmanjšim deležem pravilnih (vsaj 3 odgovori) in mediano razdalje</td></tr>
+  <tr><td>Aktivnost</td><td>Igre in aktivni dijaki v zadnjih 8 tednih</td></tr>
+  <tr><td>Dijaki</td><td>Igre, delež pravilnih, zadnja igra, najšibkejša kategorija, oznaki »neaktiven« in »pod povprečjem«</td></tr>
+</table>
+<ul>
+  <li><b>Izvedba</b> (<code>analytics.ts</code>): vse poizvedbe imajo skupen del (člani → igre → odgovori), kjer se na enem mestu uporabi filter celine. Pet poizvedb teče vzporedno (<code>Promise.all</code>).</li>
+  <li><b>Tedni brez iger</b> dobijo vrstico z <code>generate_series</code>, zato ima graf vedno 8 stolpcev.</li>
+  <li><b>Štejejo</b> vse dokončane igre na zemljevidu (proste, naloge, izzivi, ponavljanje); igre lastnika in nedokončane igre ne štejejo.</li>
+  <li><b>Vmesnik</b> (<code>ClassAnalytics.tsx</code>): gumb »Analitika« pri razredu v profilu, tabele se na telefonu pomikajo vodoravno, barve so žetoni, zato deluje tudi temni način.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Mediana razdalje je boljša od povprečja, ker en klik na drugi celini ne pokvari vrednosti. Najmanj trije odgovori na vprašanje preprečijo, da bi eno vprašanje z enim zgrešenim klikom pristalo na vrhu z 0 %. Oznaki sta namenjeni podpori in ne nadzoru: učitelj vidi, komu pomagati in katero snov ponoviti, kar je bistvo formativnega spremljanja (Black in Wiliam). Povratna informacija je koristna, ko pove, kje je razlika do cilja (Hattie in Timperley), zato analitika kaže kategorije in vprašanja, ne le skupnih točk.</p>
+
+<h2>Azija</h2>
+<p>Azija je četrta celina in deluje v vseh načinih igre, lestvicah, izzivih, razrednih nalogah in analitiki.</p>
+<table>
+  <tr><th>Podatek</th><th class="num">Azija</th></tr>
+  <tr><td>Vprašanja</td><td class="num">107</td></tr>
+  <tr><td>Oblike za točkovanje</td><td class="num">50</td></tr>
+  <tr><td>Države za Ugotovi državo</td><td class="num">35</td></tr>
+  <tr><td>Obrisi držav na zemljevidu</td><td class="num">51</td></tr>
+</table>
+<ul>
+  <li><b>Baza:</b> migracija <code>0006_asia</code> doda vrednost <code>asia</code> v enum celin. Sporočila o neveljavni celini se zdaj sestavijo iz seznama celin, zato jih ob novi celini ni treba popravljati.</li>
+  <li><b>Vprašanja</b> (<code>seedQuestionsAsia.ts</code>, številke <code>300000 + …</code>): glavna mesta, države, mesta, relief (Himalaja, Tibetanska planota, Gobi), morja, otoki, jezera (Bajkalsko, Kaspijsko, Aralsko), reke (Jangce, Ganges, Mekong) in regije (Ghawar, Šenžen, Bangalore, jez Treh sotesk, Kašmir, Ferganska dolina).</li>
+  <li><b>Obrisi:</b> skripto za Ameriko sem posplošil v <code>build_countries.mjs &lt;americas|asia&gt;</code>; za Ameriko da po bajtih enak rezultat kot prej. Obrisi Azije imajo 673 kB.</li>
+  <li><b>Oblike:</b> okvir Azije sega od Rdečega morja do Kamčatke. Jangce je v podatkih pod dvema imenoma, Kaspijsko jezero je morski poligon, Aralsko jezero pa sta danes dve jezeri.</li>
+  <li><b>Vmesnik:</b> pogled zemljevida na Azijo, barve azijskih držav, ki se ne ujemajo s sosedami (tudi z Rusijo in Turčijo), in kratka imena celin na telefonu, da štiri celine ostanejo v eni vrstici.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Rusija in Turčija sta v evropskih podatkih v celoti, zato ostaneta pri Evropi; vprašanja o Sibiriji (Ob, Jenisej, Bajkalsko jezero, Kamčatka) so vključena, ker se točkujejo do oblike ali točke, ne do države. Regije sledijo gimnazijskemu učnemu načrtu: energetski viri, gospodarski vzpon Kitajske in Indije, okoljska tveganja in politično sporna območja. Bralnik zaslona tudi na telefonu prebere polno ime celine (<code>aria-label</code>).</p>
+
+<h2>Pomen za srednješolce</h2>
+<ul>
+  <li><b>Motivacija:</b> oznaki »neaktiven« in »pod povprečjem« vidi samo učitelj, zato šibkejši dijaki niso javno označeni, kar varuje njihov občutek kompetentnosti in povezanosti. Azija razširi izbiro (avtonomija) s temami, ki jih gimnazijski učni načrt poudarja (gospodarski vzpon Kitajske in Indije, energetski viri).</li>
+  <li><b>UI/UX:</b> analitika je v istem profilu kot razredi in naloge, zato učitelj ne potrebuje ločenega orodja; kratka imena celin in vodoravno pomikanje tabel ohranijo pregled na telefonu, temni način deluje povsod.</li>
+</ul>
+
+<h2>Preverjanje in odprte točke</h2>
+<p>Smoke test sem razširil s tremi sklopi. Analitika: trije dijaki odigrajo isti izziv, test pa preveri dovoljenja (403, 404, 400), povzetek (3 dijaki, 30 odgovorov, 33 % pravilnih), da lastnik in nedokončana igra nista šteta, najtežja vprašanja, 8 tednov, oznake dijakov in filter celine. Azija: točkovanje (Wuhan je na Jangceju, Katmandu v Himalaji, Karači ni v Indiji) ter ločene igre, lestvice, napake, Ugotovi državo in naloga. Vseh 16 sklopov je uspelo. Vse točke vprašanj o državah ležijo znotraj pravega obrisa; evropske in ameriške oblike so po ponovni gradnji ostale enake.</p>
+<ul>
+  <li>Analitika ne zajema igre Ugotovi državo, ker nima kategorij in razdalje.</li>
+  <li>Afrike na zemljevidu ni, zato je na pogledu Azije Egipt prazen.</li>
+  <li>Male otoške države (Maldivi, Bahrajn) so na pogledu celine zelo majhne in niso v Ugotovi državo.</li>
+  <li>Uporabnost analitike je treba preveriti pri učiteljih, vsebino vprašanj pa po učnem načrtu.</li>
+</ul>
+
+<h2>Razdelitev ur</h2>
+<p>Skupaj je 23,5 ur. Delo zajema raziskovanje, izvedbo, preverjanje in dokumentacijo. Ure so ocena glede na obseg posamezne naloge, ne natančna evidenca. Teden pomeni teden projekta (1–4); analitika in Azija sta bili v skupni repozitorij objavljeni v 4. tednu (6. 12.), ko sta bila na voljo razredne naloge in postopek za novo celino.</p>
+<table>
+  <tr><th class="week">Teden</th><th>Delo</th><th class="num">Ure</th></tr>
+  <tr><td class="week">1</td><td>Raziskovanje potreb učitelja in formativnega spremljanja</td><td class="num">1,5</td></tr>
+  <tr><td class="week">2</td><td>Raziskovanje funkcij PostgreSQL (<code>percentile_cont</code>, <code>generate_series</code>)</td><td class="num">1</td></tr>
+  <tr><td class="week">2</td><td>Pregled učnega načrta za geografijo Azije in preverjanje dejstev</td><td class="num">2</td></tr>
+  <tr><td class="week">3</td><td>Raziskovanje meja celin in posebnih ozemelj v podatkih</td><td class="num">1</td></tr>
+  <tr><td class="week">3</td><td>Vprašanja, države in oblike za Azijo</td><td class="num">4,5</td></tr>
+  <tr><td class="week">4</td><td>Analitika razreda: poizvedbe in API</td><td class="num">3,5</td></tr>
+  <tr><td class="week">4</td><td>Analitika razreda: vmesnik in grafi</td><td class="num">3</td></tr>
+  <tr><td class="week">4</td><td>Analitika razreda: test in dokumentacija</td><td class="num">1,5</td></tr>
+  <tr><td class="week">4</td><td>Azija: shema, migracija in nalaganje obrisov</td><td class="num">1</td></tr>
+  <tr><td class="week">4</td><td>Posplošena skripta za obrise in obrisi Azije</td><td class="num">1,5</td></tr>
+  <tr><td class="week">4</td><td>Azija v vmesniku</td><td class="num">1,5</td></tr>
+  <tr><td class="week">4</td><td>Azija: smoke test in dokumentacija</td><td class="num">1,5</td></tr>
+  <tr class="total"><td class="week"></td><td>Skupaj</td><td class="num">23,5</td></tr>
+</table>
+<p class="note">Po tednih: 1. teden 1,5 h, 2. teden 3 h, 3. teden 5,5 h, 4. teden 13,5 h.</p>
+
+<h2>Viri</h2>
+<div class="refs">
+  <p>Black, P., in Wiliam, D. (1998). Assessment and classroom learning. <i>Assessment in Education: Principles, Policy &amp; Practice</i>, 5(1), 7–74.</p>
+  <p>Hattie, J., in Timperley, H. (2007). The power of feedback. <i>Review of Educational Research</i>, 77(1), 81–112.</p>
+  <p>Natural Earth. Free vector and raster map data. https://www.naturalearthdata.com</p>
+  <p>PostgreSQL Documentation. Aggregate Functions (percentile_cont) in Set Returning Functions (generate_series). https://www.postgresql.org/docs/</p>
+</div>
+
+</body>
+</html>

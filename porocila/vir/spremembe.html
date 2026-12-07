@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<title>Meridiani – spremembe glede na osnovni projekt</title>
+<link rel="stylesheet" href="spremembe.css">
+</head>
+<body>
+
+<h1>Meridiani – spremembe glede na osnovni projekt</h1>
+<p class="subtitle">Podrobna primerjava nadgrajene različice z osnovo <code>github.com/trajkovskim/rups-rv4</code></p>
+<p class="basis">Osnova: zadnji commit <code>8023f10</code> (veja <code>main</code>). Nadgradnja: repozitorij <code>rups2</code>, stanje 7. 12. 2026 (commit <code>4f265a9</code>). Primerjava je narejena po datotekah, ker repozitorija nimata skupne zgodovine.</p>
+
+<div class="cards">
+  <div class="card"><b>3 → 10</b><span>načinov igre</span></div>
+  <div class="card"><b>1 → 4</b><span>celine (Evropa, Severna in Južna Amerika, Azija)</span></div>
+  <div class="card"><b>230 → 581</b><span>vprašanj v bazi</span></div>
+  <div class="card"><b>5 → 13</b><span>tabel v bazi</span></div>
+  <div class="card"><b>12 → 27</b><span>endpointov API-ja</span></div>
+</div>
+
+<h2>Vsebina</h2>
+<ol class="toc">
+  <li>Povzetek</li>
+  <li>Pregled v številkah</li>
+  <li>Nova ciljna skupina</li>
+  <li>Primerjava funkcionalnosti</li>
+  <li>Načini igre</li>
+  <li>Vsebina vprašanj</li>
+  <li>Backend: potek igre in točkovanje</li>
+  <li>Backend: lestvice, statistika, ponavljanje</li>
+  <li>Backend: razredi, naloge, analitika in izzivi</li>
+  <li>Razširitev na Severno in Južno Ameriko</li>
+  <li>Razširitev na Azijo</li>
+  <li>Podatkovna baza in migracije</li>
+  <li>API</li>
+  <li>Frontend in knjižnica komponent</li>
+  <li>Uporabniška izkušnja (UI/UX)</li>
+  <li>Geografski podatki in skripte</li>
+  <li>Testiranje</li>
+  <li>Dokumentacija</li>
+  <li>Znane omejitve</li>
+  <li>Priloga: seznam datotek</li>
+</ol>
+
+<h2>1. Povzetek</h2>
+<p>Osnovni projekt Meridiani je učna igra iz geografije Evrope za 7.–9. razred osnovne šole. Igralec izbere enega od treh načinov (Glavna mesta, Države in regije, Ugotovi državo), klikne na zemljevid Evrope in vidi pravilni odgovor, oddaljenost in zanimivost. Točke je seštel brskalnik, rezultatov ni bilo mogoče shraniti, lestvica pa je bila le ogrodje, ki je vedno vrnilo prazen seznam.</p>
+<p>Nadgradnja igro preusmeri na <b>dijake srednjih šol in maturante</b> in jo razširi v orodje za učenje in pripravo na test oziroma maturo:</p>
+<ul>
+  <li><b>Igro vodi strežnik.</b> Točke računa backend, zato so rezultati pošteni in jih je mogoče shraniti na lestvice.</li>
+  <li><b>Deset načinov igre</b> namesto treh: relief, reke in jezera, morja in otoki, regije iz gimnazijskega učnega načrta, vse kategorije in ponavljanje napak.</li>
+  <li><b>Točkovanje do prave oblike</b> reke, gorstva, morja, jezera ali otoka (podatki Natural Earth) namesto do ene točke.</li>
+  <li><b>Maturitetni način</b> s strožjim točkovanjem, brez namigov in s 25 s na vprašanje.</li>
+  <li><b>Lestvice</b> (tedenska in vseh časov, po načinu, težavnosti, celini in razredu), <b>profil s statistiko</b>, <b>ponavljanje napak z razmikom</b> (Leitnerjev sistem).</li>
+  <li><b>Razredi s kodo</b>, <b>razredne naloge</b> s pregledom odgovorov za učitelja, <b>analitika razreda</b> in <b>izziv prijatelju</b> z enakimi vprašanji.</li>
+  <li><b>Severna in Južna Amerika ter Azija</b> kot nove celine z vsemi načini (333 novih vprašanj, 162 novih oblik, 63 novih držav za Ugotovi državo).</li>
+  <li>Odrasel ton besedil, <b>temni način</b>, prilagoditev za <b>telefon</b>, animacija točk in pregled vseh odgovorov na zemljevidu po koncu igre.</li>
+  <li>Avtomatski <b>test celotnega poteka API-ja</b> (16 sklopov) in tehnična ter vsebinska dokumentacija.</li>
+</ul>
+<p>Arhitektura je ostala enaka: Next.js (aplikacija), knjižnica komponent (React + Vite + MapLibre), Express + Drizzle ORM + PostgreSQL (backend), vse zagnano z Docker Compose.</p>
+
+<h2>2. Pregled v številkah</h2>
+<table>
+  <tr><th>Področje</th><th class="num">Osnova</th><th class="num">Nadgradnja</th></tr>
+  <tr><td>Ciljna skupina</td><td class="num">7.–9. razred OŠ</td><td class="num">srednja šola, matura</td></tr>
+  <tr><td>Celine</td><td class="num">1</td><td class="num">4</td></tr>
+  <tr><td>Načini igre</td><td class="num">3</td><td class="num">10</td></tr>
+  <tr><td>Težavnosti</td><td class="num">1</td><td class="num">2 (Običajno, Matura)</td></tr>
+  <tr><td>Vprašanja v bazi</td><td class="num">230</td><td class="num">581</td></tr>
+  <tr><td>Kategorije vprašanj</td><td class="num">10</td><td class="num">11 (+ regije)</td></tr>
+  <tr><td>Države za Ugotovi državo</td><td class="num">43</td><td class="num">106</td></tr>
+  <tr><td>Oblike za točkovanje (reke, gorstva …)</td><td class="num">0</td><td class="num">241</td></tr>
+  <tr><td>Obrisi držav na zemljevidu</td><td class="num">49</td><td class="num">155</td></tr>
+  <tr><td>Tabele v bazi</td><td class="num">5</td><td class="num">13</td></tr>
+  <tr><td>Migracije</td><td class="num">3</td><td class="num">7</td></tr>
+  <tr><td>Endpointi API-ja</td><td class="num">12</td><td class="num">27</td></tr>
+  <tr><td>Shranjevanje rezultatov in lestvica</td><td class="num">ne (prazna lestvica)</td><td class="num">da</td></tr>
+  <tr><td>Analitika za učitelja</td><td class="num">ne</td><td class="num">da</td></tr>
+  <tr><td>Avtomatski testi</td><td class="num">ne</td><td class="num">smoke test, 16 sklopov</td></tr>
+  <tr><td>Dodane datoteke (brez <code>spremembe.pdf</code> in poročil)</td><td class="num">–</td><td class="num">46</td></tr>
+  <tr><td>Spremenjene datoteke</td><td class="num">–</td><td class="num">48</td></tr>
+  <tr><td>Odstranjene datoteke</td><td class="num">–</td><td class="num">1 (<code>frontend/ui/AGENTS.md</code>)</td></tr>
+  <tr><td>Vrstice kode (brez podatkov JSON in <code>package-lock</code>)</td><td class="num">–</td><td class="num">+7939 / −649</td></tr>
+</table>
+
+<h2>3. Nova ciljna skupina</h2>
+<p>Osnova je bila namenjena osnovnošolcem (opisi »Razišči Evropo z interaktivnimi kvizi«, »Šolski projekt«). Nadgradnja cilja na dijake, ki se pripravljajo na teste in maturo. Utemeljitev je v <code>docs/srednjesolci.md</code> in temelji na teoriji samodeterminacije (avtonomija, kompetentnost, povezanost).</p>
+<table>
+  <tr><th>Lastnost</th><th>Osnovnošolec (osnova)</th><th>Srednješolec (nadgradnja)</th><th>Posledica v igri</th></tr>
+  <tr><td>Predznanje</td><td>Spoznava države in prestolnice</td><td>Pozna osnove, potrebuje relief, vode, regije, gospodarstvo</td><td>Novi načini, kategorija Regije, nove celine</td></tr>
+  <tr><td>Motiv</td><td>Igra, ker jo da učitelj</td><td>Boljša ocena, matura</td><td>Profil, šibke kategorije, maturitetni način</td></tr>
+  <tr><td>Nagrajevanje</td><td>Pohvale, emojiji</td><td>Otročje nagrajevanje doživlja kot pokroviteljsko</td><td>Kratek, neposreden ton brez emojijev</td></tr>
+  <tr><td>Socialni vpliv</td><td>Razred kot celota</td><td>Primerjava z vrstniki in prijatelji</td><td>Lestvice, razred s kodo, izziv prijatelju</td></tr>
+  <tr><td>Naprava</td><td>Šolski računalnik</td><td>Lasten telefon, pogosto zvečer</td><td>Postavitev za telefon, temni način</td></tr>
+  <tr><td>Učitelj</td><td>Vodi igro v razredu</td><td>Dijaki vadijo sami, doma</td><td>Razredne naloge in analitika razreda</td></tr>
+</table>
+
+<h2>4. Primerjava funkcionalnosti</h2>
+<table class="long">
+  <thead><tr><th>Funkcionalnost</th><th>Osnova</th><th>Nadgradnja</th></tr></thead>
+  <tr><td>Izračun točk</td><td>Brskalnik pokliče <code>/api/questions/check</code> in točke sešteje sam</td><td>Igro vodi strežnik (<code>/api/quiz</code>); točke, čas in vrstni red preverja backend</td></tr>
+  <tr><td>Točkovanje rek, gorstev, morij</td><td>Razdalja do ene točke (npr. sredine Donave)</td><td>Razdalja do prave oblike; klik kamorkoli na reko ali v gorstvo šteje</td></tr>
+  <tr><td>Prikaz odgovora</td><td>Oznaka in črta do pravilne točke</td><td>Pri oblikah se izriše cela struga ali območje</td></tr>
+  <tr><td>Težavnost</td><td>Ena</td><td>Običajno in Matura (strožje, brez namigov, 25 s)</td></tr>
+  <tr><td>Lestvica</td><td>Endpoint vrne <code>[]</code>, rezultati se ne shranjujejo</td><td>Tedenska in vseh časov, po načinu, celini, težavnosti in razredu; lastno mesto</td></tr>
+  <tr><td>Rezultati</td><td>Niso shranjeni</td><td>Tabela <code>game_results</code>, osebni rekord, tedensko mesto</td></tr>
+  <tr><td>Profil</td><td>Ni</td><td>Število iger, delež pravilnih, zaporedni dnevi, obvladana vprašanja, graf napredka, kategorije, rekordi</td></tr>
+  <tr><td>Ponavljanje</td><td>Ni</td><td>Moje napake: Leitnerjev sistem (1, 3, 7, 14, 30 dni)</td></tr>
+  <tr><td>Razredi</td><td>Ni</td><td>Razred s 6-mestno kodo, razredna lestvica</td></tr>
+  <tr><td>Razredne naloge</td><td>Ni</td><td>Učitelj objavi nalogo z enakimi vprašanji za ves razred in vidi uspešnost po vprašanjih</td></tr>
+  <tr><td>Analitika razreda</td><td>Ni</td><td>Šibke kategorije razreda, najtežja vprašanja, aktivnost po tednih, dijaki, ki zaostajajo ali ne igrajo (vidi samo učitelj)</td></tr>
+  <tr><td>Izziv prijatelju</td><td>Ni</td><td>Povezava <code>?izziv=…</code>, ista vprašanja, primerjava rezultatov</td></tr>
+  <tr><td>Celine</td><td>Evropa</td><td>Evropa, Severna Amerika, Južna Amerika, Azija</td></tr>
+  <tr><td>Ugotovi državo</td><td>Štoparica in zadetki, brez lestvice</td><td>Točke (100 na državo + bonus za hitrost), lestvica, izbira celine</td></tr>
+  <tr><td>Konec igre</td><td>Povzetek točk</td><td>Pregled vseh odgovorov na zemljevidu (»Pokaži na zemljevidu«), povzetek pod zemljevidom</td></tr>
+  <tr><td>Prikaz točk</td><td>Število</td><td>Animacija »slot machine« ob spremembi točk</td></tr>
+  <tr><td>Videz</td><td>Svetel</td><td>Svetel in temen (privzeto po sistemu), oblikovni žetoni</td></tr>
+  <tr><td>Telefon</td><td>Osnovna podpora</td><td>Prilagojena postavitev, popup nad točko, <code>100dvh</code>, kratka imena celin</td></tr>
+  <tr><td>Prijava</td><td>Registracija in prijava</td><td>Enako, poleg tega neobvezna prijava (<code>optionalAuth</code>) za igre gostov</td></tr>
+  <tr><td>Testi</td><td>Ni</td><td><code>npm run test:smoke</code> (16 sklopov)</td></tr>
+</table>
+
+<h2>5. Načini igre</h2>
+<table>
+  <tr><th>Način</th><th>Osnova</th><th>Nadgradnja</th><th>Kategorije vprašanj</th></tr>
+  <tr><td>Glavna mesta</td><td>da</td><td>da</td><td><code>capitals</code></td></tr>
+  <tr><td>Države (prej »Države in regije«)</td><td>da</td><td>da</td><td><code>countries</code> (klik mora pasti znotraj meje)</td></tr>
+  <tr><td>Večja mesta</td><td>–</td><td class="new">novo</td><td><code>cities</code></td></tr>
+  <tr><td>Relief</td><td>–</td><td class="new">novo</td><td><code>landforms</code></td></tr>
+  <tr><td>Reke in jezera</td><td>–</td><td class="new">novo</td><td><code>rivers</code>, <code>lakes</code></td></tr>
+  <tr><td>Morja in otoki</td><td>–</td><td class="new">novo</td><td><code>seas</code>, <code>islands</code></td></tr>
+  <tr><td>Regije</td><td>–</td><td class="new">novo</td><td><code>regions</code> (gimnazijski učni načrt)</td></tr>
+  <tr><td>Vse kategorije</td><td>–</td><td class="new">novo</td><td>vse razen povodij</td></tr>
+  <tr><td>Ugotovi državo</td><td>da</td><td>da, z lestvico in celinami</td><td><code>guess_countries</code></td></tr>
+  <tr><td>Moje napake</td><td>–</td><td class="new">novo</td><td>vprašanja, ki so po razporedu na vrsti</td></tr>
+</table>
+<p>Vsak način deluje v obeh težavnostih (razen Ugotovi državo) in za vse štiri celine. Vsaka kombinacija načina, celine in težavnosti ima svojo lestvico.</p>
+
+<h2>6. Vsebina vprašanj</h2>
+<p>Osnova je imela 230 evropskih vprašanj v desetih kategorijah. Nadgradnja doda kategorijo Regije (18 evropskih vprašanj: Porurje, Randstad, Île-de-France, Mezzogiorno …), 226 vprašanj za obe Ameriki in 107 vprašanj za Azijo.</p>
+<table>
+  <tr><th>Kategorija</th><th class="num">Evropa (osnova)</th><th class="num">Evropa (zdaj)</th><th class="num">Severna Amerika</th><th class="num">Južna Amerika</th><th class="num">Azija</th></tr>
+  <tr><td>Glavna mesta</td><td class="num">44</td><td class="num">44</td><td class="num">16</td><td class="num">13</td><td class="num">18</td></tr>
+  <tr><td>Države</td><td class="num">46</td><td class="num">46</td><td class="num">16</td><td class="num">12</td><td class="num">18</td></tr>
+  <tr><td>Mesta</td><td class="num">25</td><td class="num">25</td><td class="num">20</td><td class="num">18</td><td class="num">14</td></tr>
+  <tr><td>Relief</td><td class="num">31</td><td class="num">31</td><td class="num">22</td><td class="num">15</td><td class="num">14</td></tr>
+  <tr><td>Morja</td><td class="num">17</td><td class="num">17</td><td class="num">13</td><td class="num">5</td><td class="num">9</td></tr>
+  <tr><td>Otoki</td><td class="num">14</td><td class="num">14</td><td class="num">12</td><td class="num">7</td><td class="num">7</td></tr>
+  <tr><td>Jezera</td><td class="num">11</td><td class="num">11</td><td class="num">11</td><td class="num">5</td><td class="num">6</td></tr>
+  <tr><td>Reke</td><td class="num">21</td><td class="num">21</td><td class="num">11</td><td class="num">10</td><td class="num">11</td></tr>
+  <tr><td>Regije</td><td class="num">–</td><td class="num">18</td><td class="num">10</td><td class="num">10</td><td class="num">10</td></tr>
+  <tr><td>Povodja (ni v nobenem načinu)</td><td class="num">9</td><td class="num">9</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+  <tr><td>Ugotovi glavno mesto (besedilni)</td><td class="num">12</td><td class="num">12</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
+  <tr class="total"><td>Skupaj</td><td class="num">230</td><td class="num">248</td><td class="num">131</td><td class="num">95</td><td class="num">107</td></tr>
+</table>
+<p>Vsako vprašanje ima zanimivost v slovenščini, ki se prikaže šele po odgovoru, ker bi sicer pogosto izdala odgovor. Pri regijah je namig država; v maturitetnem načinu je skrit.</p>
+
+<h2>7. Backend: potek igre in točkovanje</h2>
+<h3>7.1 Igra, ki jo vodi strežnik</h3>
+<p>V osnovi je brskalnik dobil vprašanja (<code>GET /api/questions?type=…</code>), za vsak odgovor poklical <code>POST /api/questions/check</code> in točke seštel sam. Tak rezultat bi lahko kdorkoli ponaredil, zato ga ni bilo smiselno shranjevati. Nadgradnja doda igro, ki jo vodi strežnik:</p>
+<table>
+  <tr><th>Endpoint</th><th>Vrne</th></tr>
+  <tr><td><code>POST /api/quiz/games</code></td><td>id igre, 10 vprašanj (brez odgovorov in zanimivosti)</td></tr>
+  <tr><td><code>POST /api/quiz/games/:id/answers</code></td><td>točke, pravilni odgovor, oblika, zanimivost</td></tr>
+  <tr><td><code>POST /api/quiz/games/:id/next</code></td><td>začetek časa za naslednje vprašanje</td></tr>
+  <tr><td><code>POST /api/quiz/games/:id/finish</code></td><td>povzetek, osebni rekord, mesto na lestvici</td></tr>
+</table>
+<p>Igra se v transakciji zaklene (<code>SELECT … FOR UPDATE</code>), da se hkratna odgovora ne prepletata. Odgovoriti je mogoče samo na trenutno vprašanje (409); igro prijavljenega igralca lahko igra samo on (403). Stari endpoint <code>/api/questions</code> ostane zaradi združljivosti in vrača samo evropska vprašanja.</p>
+<h3>7.2 Točkovanje do oblike</h3>
+<p>V osnovi se je pri reki ali gorstvu merila razdalja do ene točke, zato je bil klik na Donavo pri Budimpešti lahko ocenjen kot napačen. Nadgradnja za reke, gorstva, nižine, polotoke, morja, jezera in otoke uporablja prave oblike iz Natural Earth (<code>featureShapes.geo.json</code>, 241 oblik). <code>featureShapes.ts</code> izračuna razdaljo 0, če je klik znotraj poligona, sicer najmanjšo razdaljo do roba ali črte (lokalna ravninska projekcija okoli klika).</p>
+<h3>7.3 Težavnost</h3>
+<table>
+  <tr><th>Težavnost</th><th>Polne točke do</th><th>Pravilno do</th><th>Delno do</th><th>Upadanje</th><th>Ostalo</th></tr>
+  <tr><td>Osnova / Običajno</td><td>25 km</td><td>50 km</td><td>250 km</td><td>1000 · e^(−(d−25)/600)</td><td>namigi, brez časovne omejitve</td></tr>
+  <tr><td>Matura (novo)</td><td>10 km</td><td>25 km</td><td>100 km</td><td>1000 · e^(−(d−10)/300)</td><td>brez namigov, 25 s na vprašanje (preverja strežnik, 3 s rezerve)</td></tr>
+</table>
+
+<h2>8. Backend: lestvice, statistika, ponavljanje</h2>
+<ul>
+  <li><b>Lestvica</b> (<code>results.ts</code>): najboljši rezultat vsakega igralca, ob enakem številu točk je višje, kdor ga je dosegel prej. Filtri: način, celina, težavnost, obdobje (<code>week</code>, <code>all</code>), razred. Tedenska lestvica se začne v ponedeljek ob polnoči po slovenskem času. Lastno mesto se vrne v glavah <code>X-Player-Rank</code> in <code>X-Player-Score</code>, da odgovor ostane seznam in stari odjemalci delujejo.</li>
+  <li><b>Statistika</b> (<code>GET /api/me/stats</code>): število iger, delež pravilnih, niz zaporednih dni (SQL »gaps and islands«), obvladana vprašanja, napake za ponavljanje (skupaj in po celinah), rekordi po načinih, uspešnost po kategorijah, zadnjih 20 iger.</li>
+  <li><b>Ponavljanje z razmikom</b> (<code>reviews.ts</code>): tabela <code>user_question_stats</code> hrani za vsako vprašanje škatlo 0–5 in čas naslednje ponovitve. Pravilen odgovor premakne vprašanje v višjo škatlo (1, 3, 7, 14, 30 dni), delno pravilen ga ponovi jutri, napačen ga vrne v škatlo 0. Posodobitev je en <code>INSERT … ON CONFLICT DO UPDATE</code>.</li>
+  <li><b>Ugotovi državo</b> dobi točke za lestvico: 100 na uganjeno državo in bonus za hitrost do 300 točk, sorazmeren deležu uganjenih (<code>countryGuessScore</code>).</li>
+</ul>
+
+<h2>9. Backend: razredi, naloge, analitika in izzivi</h2>
+<ul>
+  <li><b>Razred:</b> koda ima 6 znakov iz abecede brez zamenljivih znakov (0/O, 1/I/L). Ob trku se ustvari znova (unikatni indeks). Razredno lestvico vidijo samo člani; če razred zapusti lastnik, se izbriše.</li>
+  <li><b>Razredna naloga:</b> lastnik razreda izbere naslov, teme, število vprašanj (1–30) in celino. Seznam vprašanj se določi ob objavi in je enak za vse učence. Vsak učenec nalogo odda enkrat. Učitelj vidi število oddaj in za vsako vprašanje, koliko učencev je odgovorilo pravilno, delno ali napačno.</li>
+  <li><b>Analitika razreda</b> (<code>analytics.ts</code>, <code>GET /api/classes/:id/analytics</code>): samo za lastnika razreda (403 za člane, 404 za nečlane), z neobveznim filtrom celine. Vrne povzetek (dijaki, aktivni ta teden, igre, odgovori, delež pravilnih), kategorije od najslabše, 10 najtežjih vprašanj (vsaj 3 odgovori) z mediano razdalje (<code>percentile_cont</code>), aktivnost v zadnjih 8 tednih (<code>generate_series</code>) in dijake z oznakama »neaktiven« (7 dni brez igre) in »pod povprečjem« (15 odstotnih točk pod razredom). Štejejo vse dokončane igre na zemljevidu članov razreda; igre lastnika in nedokončane igre ne. Pet poizvedb teče vzporedno; nova migracija ni potrebna.</li>
+  <li><b>Izziv prijatelju:</b> iz dokončane igre nastane povezava; igra izziva prevzame njen način, celino, težavnost in vprašanja. Primerjava zajame vse igre istega izziva.</li>
+</ul>
+
+<h2>10. Razširitev na Severno in Južno Ameriko</h2>
+<p>Osnova je poznala samo Evropo. Nadgradnja doda stikalo celine pri izbiri načina. Celina je lastnost igre in ne nov način, zato vsi obstoječi deli (lestvice, napake, izzivi, naloge) celino dobijo z enim stolpcem v bazi. Mehika, Srednja Amerika in Karibi spadajo k Severni Ameriki.</p>
+<table>
+  <tr><th>Celina</th><th class="num">Vprašanj</th><th class="num">Oblik</th><th class="num">Držav za Ugotovi državo</th><th class="num">Obrisov na zemljevidu</th></tr>
+  <tr><td>Evropa</td><td class="num">248</td><td class="num">79</td><td class="num">43</td><td class="num">49</td></tr>
+  <tr><td>Severna Amerika</td><td class="num">131</td><td class="num">70</td><td class="num">16</td><td class="num">39</td></tr>
+  <tr><td>Južna Amerika</td><td class="num">95</td><td class="num">42</td><td class="num">12</td><td class="num">16</td></tr>
+  <tr><td>Azija (razdelek 11)</td><td class="num">107</td><td class="num">50</td><td class="num">35</td><td class="num">51</td></tr>
+  <tr class="total"><td>Skupaj</td><td class="num">581</td><td class="num">241</td><td class="num">106</td><td class="num">155</td></tr>
+</table>
+<ul>
+  <li><b>Številčenje vprašanj:</b> Severna Amerika <code>100000 + kategorija × 1000 + n</code>, Južna Amerika <code>200000 + …</code> (npr. 108001 Mississippi, 208001 Amazonka). Stalne številke omogočajo, da seed posodobi vrstice brez izgube napredka igralcev.</li>
+  <li><b>Regije</b> po gimnazijskem učnem načrtu: Silicijeva dolina, Rjavi pas, koruzni pas, BosWash, makiladore, naftni peski Athabasca, Panamski prekop; lok krčenja Amazonije, litijev trikotnik, Chuquicamata, Itaipú, cerrado, Vaca Muerta, Carajás.</li>
+  <li><b>Ločeni rezultati:</b> lestvice, rekordi, tedensko mesto in ponavljanje napak so ločeni po celini. Izziv prevzame celino izvirne igre, razredna naloga celino, ki jo izbere učitelj.</li>
+  <li><b>Združljivost:</b> privzeta celina je Evropa, zato obstoječi podatki in odjemalci, ki celine ne pošljejo, delujejo kot prej.</li>
+  <li><b>Preverjanje vsebine:</b> za vsako vprašanje o državi je bilo preverjeno, da točka leži znotraj pravega obrisa; evropske oblike so po ponovni gradnji ostale nespremenjene.</li>
+</ul>
+
+<h2>11. Razširitev na Azijo</h2>
+<p>Azija je četrta celina in je dodana po postopku za novo celino iz <code>docs/nadgradnja.md</code> (razdelek 10.10). Vsi načini, lestvice, izzivi, razredne naloge in analitika razreda delujejo zanjo enako kot za druge celine.</p>
+<ul>
+  <li><b>Baza:</b> migracija <code>0006_asia</code> doda vrednost <code>asia</code> v enum <code>continent</code>; drugih sprememb sheme ni. Sporočila o neveljavni celini se sestavijo iz seznama <code>CONTINENTS</code>, zato jih ob novi celini ni treba popravljati.</li>
+  <li><b>Vprašanja</b> (<code>seedQuestionsAsia.ts</code>, številke <code>300000 + kategorija × 1000 + n</code>, npr. 308001 Jangce): Peking, Tokio, Astana, Tbilisi; Himalaja, Tibetanska planota, Gobi, Mount Everest; Rdeče morje, Malaška ožina; Bajkalsko, Kaspijsko in Aralsko jezero; Jangce, Ganges, Mekong, Ob, Jenisej. Države za Ugotovi državo imajo številke 301–335.</li>
+  <li><b>Regije</b> po gimnazijskem učnem načrtu: energetski viri (Ghawar, Kuzbas, jez Treh sotesk), gospodarski preobrat Kitajske in Indije (Šenžen, Bangalore), kmetijstvo in okoljska tveganja (delta Mekonga, Sundarbani) ter politično sporna območja (Kašmir, Šindžjang, Ferganska dolina).</li>
+  <li><b>Meje celine:</b> Rusija in Turčija sta v evropskih podatkih v celoti, zato ostaneta pri Evropi; vprašanja o Sibiriji (Ob, Jenisej, Bajkalsko jezero, Kamčatka) so vključena, ker se točkujejo do oblike ali točke. Kavkaz spada k Aziji, Ciper k Evropi, Egipt k Afriki. Tajvan je na zemljevidu in med otoki, ne pa v Ugotovi državo; majhne države (Bahrajn, Katar, Singapur, Maldivi …) niso v Ugotovi državo.</li>
+  <li><b>Geografski podatki:</b> skripta za Ameriko je posplošena v <code>build_countries.mjs &lt;americas|asia&gt;</code> (za Ameriko po bajtih enak rezultat). <code>asia.geo.json</code> ima 51 držav in ozemelj (673 kB). Okvir oblik sega od Rdečega morja do Kamčatke; Jangce je v podatkih pod dvema imenoma, Kaspijsko jezero je morski poligon, Aralsko jezero sta danes dve jezeri.</li>
+  <li><b>Frontend:</b> pogled zemljevida na Azijo (<code>continents.ts</code>), barve azijskih držav, ki se ne ujemajo s sosedami (tudi z Rusijo in Turčijo), kratka imena celin na telefonu z <code>aria-label</code>, da štiri celine ostanejo v eni vrstici.</li>
+  <li><b>Preverjanje:</b> vse točke vprašanj o državah ležijo znotraj pravega obrisa (izjema je Mount Everest na meji, ki se točkuje do točke); evropske in ameriške oblike so po ponovni gradnji ostale enake.</li>
+</ul>
+
+<h2>12. Podatkovna baza in migracije</h2>
+<table>
+  <tr><th>Tabela</th><th>Osnova</th><th>Nadgradnja</th><th>Namen</th></tr>
+  <tr><td><code>users</code></td><td>da</td><td>da</td><td>Uporabniki (hash gesla argon2)</td></tr>
+  <tr><td><code>questions</code></td><td>da</td><td>+ <code>continent</code>, kategorija <code>regions</code></td><td>Vprašanja</td></tr>
+  <tr><td><code>guess_countries</code></td><td>da</td><td>+ <code>continent</code></td><td>Države za Ugotovi državo</td></tr>
+  <tr><td><code>country_guess_games</code></td><td>da</td><td>+ <code>user_id</code>, <code>continent</code></td><td>Igre Ugotovi državo</td></tr>
+  <tr><td><code>country_guess_rounds</code></td><td>da</td><td>da</td><td>Krogi igre Ugotovi državo</td></tr>
+  <tr><td><code>quiz_games</code></td><td>–</td><td class="new">novo</td><td>Igre na zemljevidu, ki jih vodi strežnik</td></tr>
+  <tr><td><code>quiz_answers</code></td><td>–</td><td class="new">novo</td><td>Odgovori z razdaljo, točkami in pravilnostjo</td></tr>
+  <tr><td><code>game_results</code></td><td>–</td><td class="new">novo</td><td>Dokončane igre prijavljenih igralcev (lestvice, statistika)</td></tr>
+  <tr><td><code>user_question_stats</code></td><td>–</td><td class="new">novo</td><td>Ponavljanje z razmikom</td></tr>
+  <tr><td><code>classes</code>, <code>class_members</code></td><td>–</td><td class="new">novo</td><td>Razredi in člani</td></tr>
+  <tr><td><code>class_assignments</code></td><td>–</td><td class="new">novo</td><td>Razredne naloge</td></tr>
+  <tr><td><code>challenges</code></td><td>–</td><td class="new">novo</td><td>Izzivi prijatelju</td></tr>
+</table>
+<p>Novi enumi: <code>game_mode</code>, <code>difficulty</code>, <code>answer_correctness</code>, <code>continent</code> (<code>europe</code>, <code>north_america</code>, <code>south_america</code>, <code>asia</code>). Analitika razreda bere obstoječi tabeli <code>quiz_games</code> in <code>quiz_answers</code>.</p>
+<table>
+  <tr><th>Migracija</th><th>Vsebina</th></tr>
+  <tr><td><code>0000_users</code>, <code>0001_questions</code>, <code>0002_country_guess</code></td><td>Iz osnove</td></tr>
+  <tr><td><code>0003_srednja_sola</code> (novo)</td><td>Igre, odgovori, rezultati, ponavljanje, razredi, izzivi, <code>user_id</code> v <code>country_guess_games</code></td></tr>
+  <tr><td><code>0004_class_assignments</code> (novo)</td><td>Razredne naloge, <code>assignment_id</code> v <code>quiz_games</code></td></tr>
+  <tr><td><code>0005_continents</code> (novo)</td><td>Enum <code>continent</code> in stolpec v šestih tabelah, indeks lestvice s celino</td></tr>
+  <tr><td><code>0006_asia</code> (novo)</td><td>Vrednost <code>asia</code> v enumu <code>continent</code></td></tr>
+</table>
+<p>Obstoječi podatki ostanejo. Backend v Dockerju migracije izvede sam ob zagonu.</p>
+
+<h2>13. API</h2>
+<table>
+  <tr><th>Endpoint</th><th>Osnova</th><th>Nadgradnja</th></tr>
+  <tr><td><code>POST /api/auth/register</code>, <code>/login</code>, <code>GET /me</code></td><td>da</td><td>da</td></tr>
+  <tr><td><code>GET /api/questions</code>, <code>POST /api/questions/check</code></td><td>da</td><td>da (samo Evropa, združljivost)</td></tr>
+  <tr><td><code>GET /api/leaderboard</code></td><td>vedno <code>[]</code></td><td>Prava lestvica: <code>mode</code>, <code>continent</code>, <code>difficulty</code>, <code>period</code>, <code>classId</code></td></tr>
+  <tr><td><code>POST /api/country-guess/games</code> + <code>guess</code>, <code>skip</code>, <code>pause</code>, <code>resume</code>, <code>finish</code></td><td>da</td><td>+ celina, igralec, točke in rezultat na lestvici</td></tr>
+  <tr><td><code>POST /api/quiz/games</code>, <code>/:id/answers</code>, <code>/:id/next</code>, <code>/:id/finish</code></td><td>–</td><td class="new">novo</td></tr>
+  <tr><td><code>GET /api/me/stats</code></td><td>–</td><td class="new">novo</td></tr>
+  <tr><td><code>GET/POST /api/classes</code>, <code>POST /join</code>, <code>DELETE /:id/membership</code></td><td>–</td><td class="new">novo</td></tr>
+  <tr><td><code>GET/POST /api/classes/:id/assignments</code>, <code>GET …/:assignmentId/results</code></td><td>–</td><td class="new">novo</td></tr>
+  <tr><td><code>GET /api/classes/:id/analytics</code></td><td>–</td><td class="new">novo</td></tr>
+  <tr><td><code>POST /api/challenges</code>, <code>GET /api/challenges/:id</code></td><td>–</td><td class="new">novo</td></tr>
+</table>
+<p>Nove backend datoteke: <code>routes/quiz.ts</code>, <code>routes/stats.ts</code>, <code>routes/classes.ts</code>, <code>routes/challenges.ts</code>, <code>results.ts</code>, <code>reviews.ts</code>, <code>gameModes.ts</code>, <code>featureShapes.ts</code>, <code>analytics.ts</code>, <code>db/seedQuestionsNorthAmerica.ts</code>, <code>db/seedQuestionsSouthAmerica.ts</code>, <code>db/seedQuestionsAsia.ts</code>. Spremenjene: <code>schema.ts</code> (+185 vrstic), <code>leaderboard.ts</code>, <code>scoring.ts</code>, <code>countryGuess.ts</code>, <code>auth.ts</code> (<code>optionalAuth</code>), <code>server.ts</code>, <code>seed.ts</code>, <code>seedQuestions.ts</code> (regije), <code>seedGuessCountries.ts</code>, <code>countryShapes.ts</code>, <code>questions.ts</code>.</p>
+
+<h2>14. Frontend in knjižnica komponent</h2>
+<h3>14.1 Aplikacija (<code>frontend/ui</code>)</h3>
+<table class="long">
+  <thead><tr><th>Datoteka</th><th>Stanje</th><th>Vloga</th></tr></thead>
+  <tr><td><code>app/Game.tsx</code></td><td>spremenjeno (+449 / −244)</td><td>Tok igre prek <code>/api/quiz</code>, odštevalnik, povzetek z rekordom, izziv, razredne naloge, pregled odgovorov na zemljevidu, celina</td></tr>
+  <tr><td><code>app/useGame.ts</code></td><td>spremenjeno</td><td>Stanje igre: deset načinov, težavnost, celina, povzetek</td></tr>
+  <tr><td><code>app/gameText.ts</code></td><td>spremenjeno (+316 / −80)</td><td>Vsa besedila na enem mestu, nov ton za srednješolce, imena in kratka imena celin, besedila analitike</td></tr>
+  <tr><td><code>app/ModePicker.tsx</code></td><td class="new">novo</td><td>Izbira celine in težavnosti, kartice načinov; na telefonu kratka imena celin</td></tr>
+  <tr><td><code>app/LeaderboardPanel.tsx</code></td><td class="new">novo</td><td>Lestvica z obdobjem, težavnostjo, razredom in celino</td></tr>
+  <tr><td><code>app/ProfileDialog.tsx</code></td><td class="new">novo</td><td>Statistika, graf napredka, kategorije, rekordi, razredi; gumb »Analitika« pri lastnih razredih</td></tr>
+  <tr><td><code>app/ClassAssignments.tsx</code></td><td class="new">novo</td><td>Objava, reševanje in rezultati razrednih nalog</td></tr>
+  <tr><td><code>app/ClassAnalytics.tsx</code></td><td class="new">novo</td><td>Analitika razreda: filter celine, ključne številke, graf aktivnosti, kategorije, najtežja vprašanja, dijaki z oznakama</td></tr>
+  <tr><td><code>app/Challenge.tsx</code></td><td class="new">novo</td><td>Sprejem izziva iz povezave, primerjava rezultatov</td></tr>
+  <tr><td><code>app/QuestionTimer.tsx</code></td><td class="new">novo</td><td>Odštevalnik za maturitetni način</td></tr>
+  <tr><td><code>app/continents.ts</code></td><td class="new">novo</td><td>Celine, pogled zemljevida (tudi Azija), shranjevanje izbire</td></tr>
+  <tr><td><code>app/useTheme.ts</code>, <code>themeScript.ts</code>, <code>ThemeToggle.tsx</code></td><td class="new">novo</td><td>Temni način brez utripanja ob nalaganju</td></tr>
+  <tr><td><code>app/useMediaQuery.ts</code></td><td class="new">novo</td><td>Prilagoditev postavitve za telefon</td></tr>
+  <tr><td><code>app/ui.module.css</code></td><td class="new">novo</td><td>Skupni slogi pogovornih oken, segmentnih gumbov, tabel, barvnih vrstic in oznak analitike</td></tr>
+  <tr><td><code>api/apiQuizService.ts</code>, <code>service/quizService.ts</code></td><td class="new">novo</td><td>Klici novega API-ja (tudi <code>getClassAnalytics</code>); brez strežnika delujeta prvotna načina za Evropo</td></tr>
+  <tr><td><code>api/types.ts</code></td><td>spremenjeno (+183)</td><td>Tipi za igre, povzetke, lestvice, statistiko, razrede, izzive, analitiko, celine</td></tr>
+  <tr><td><code>api/apiGeoService.ts</code></td><td>spremenjeno</td><td>Evropa, Amerika in Azija v enem sloju zemljevida</td></tr>
+  <tr><td><code>app/AccountControls.tsx</code>, <code>layout.tsx</code>, <code>page.module.css</code>, <code>globals.css</code></td><td>spremenjeno</td><td>Gumb za profil, <code>lang="sl"</code>, skripta teme, postavitev rezultatov</td></tr>
+</table>
+<h3>14.2 Knjižnica komponent (<code>frontend/components</code>)</h3>
+<table>
+  <tr><th>Komponenta</th><th>Sprememba</th></tr>
+  <tr><td><code>EuropeMap</code> (+279 / −91)</td><td><code>showAnswerShape</code> (izris oblike odgovora), pregled vseh odgovorov po igri (<code>reviewAnswers</code>), temna podlaga, popup na telefonu, pogled na celino (<code>view</code>), barve ameriških in azijskih držav, <code>minZoom</code> 1,5</td></tr>
+  <tr><td><code>PlayerScore</code></td><td>Animacija točk v slogu »slot machine«</td></tr>
+  <tr><td><code>ResultSummary</code>, <code>Leaderboards</code></td><td>Nova polja <code>extra</code>, <code>actions</code>, <code>toolbar</code>, <code>footer</code>, gumb za prikaz odgovora na zemljevidu</td></tr>
+  <tr><td><code>theme.css</code></td><td>Oblikovni žetoni (<code>--color-*</code>) za svetli in temni način</td></tr>
+  <tr><td>CSS moduli vseh komponent</td><td>Trde barve zamenjane z žetoni in <code>color-mix</code></td></tr>
+</table>
+
+<h2>15. Uporabniška izkušnja (UI/UX)</h2>
+<table>
+  <tr><th>Področje</th><th>Osnova</th><th>Nadgradnja</th></tr>
+  <tr><td>Ton besedil</td><td>»Razišči Evropo z interaktivnimi kvizi«, »Šolski projekt«</td><td>Kratko in neposredno: »Kaj boš vadil?«, »Geografija Evrope, Amerike in Azije«, brez emojijev</td></tr>
+  <tr><td>Izbira igre</td><td>Tri kartice</td><td>Stikalo celine (štiri celine), stikalo težavnosti z opisom, deset kartic z oznako (Osnove, Oblike, Matura, Izziv, Hitrost, Ponavljanje)</td></tr>
+  <tr><td>Med igro</td><td>Ime načina, točke</td><td>»Način · Celina · Matura«, odštevalnik kot vrstica (zadnjih 5 s rdeče), animirane točke</td></tr>
+  <tr><td>Po odgovoru</td><td>Oznaka in razdalja</td><td>Cela oblika reke ali gorstva, zanimivost, razdalja z barvo glede na uspešnost</td></tr>
+  <tr><td>Po igri</td><td>Povzetek</td><td>Značke (celina, Matura, osebni rekord, tedensko mesto), pregled vseh odgovorov na zemljevidu, gumb za izziv</td></tr>
+  <tr><td>Za učitelja</td><td>Ni</td><td>Razredne naloge in analitika v profilu; oznake dijakov vidi samo učitelj</td></tr>
+  <tr><td>Temni način</td><td>Ni</td><td>Privzeto po sistemu, ročni preklop, izbira se zapomni</td></tr>
+  <tr><td>Telefon</td><td>Osnovno</td><td>Nižje kartice, lestvica ne prekrije rezultata, popup nad točko, <code>100dvh</code>, stikalo celin v eni vrstici, tabele analitike se pomikajo vodoravno</td></tr>
+  <tr><td>Dostopnost</td><td>Osnovna</td><td>Segmentni gumbi z <code>role="radio"</code>, viden fokus, opisni <code>aria-label</code>, <code>prefers-reduced-motion</code></td></tr>
+</table>
+
+<h2>16. Geografski podatki in skripte</h2>
+<table>
+  <tr><th>Datoteka</th><th>Stanje</th><th class="num">Velikost</th><th>Vir in namen</th></tr>
+  <tr><td><code>europe.geo.json</code></td><td>iz osnove</td><td class="num">3,2 MB</td><td>Obrisi 49 evropskih držav</td></tr>
+  <tr><td><code>americas.geo.json</code></td><td class="new">novo</td><td class="num">1,3 MB</td><td>Obrisi 55 držav in ozemelj Amerike, poenostavljeni na ~1 km</td></tr>
+  <tr><td><code>asia.geo.json</code></td><td class="new">novo</td><td class="num">673 kB</td><td>Obrisi 51 držav in ozemelj Azije, poenostavljeni enako</td></tr>
+  <tr><td><code>featureShapes.geo.json</code></td><td class="new">novo</td><td class="num">1015 kB</td><td>241 oblik rek, gorstev, morij, jezer, otokov in regij</td></tr>
+</table>
+<p><code>scripts/build_feature_shapes.py</code> (novo): iz Natural Earth (javna domena) izvleče oblike za vprašanja, jih obreže na območje celine, poenostavi (Douglas-Peucker) in zaokroži na ~100 m. Zažene se lahko v Dockerju brez lokalnega Pythona.</p>
+<p><code>scripts/build_countries.mjs &lt;americas|asia&gt;</code> (novo, prej <code>build_americas_countries.mjs</code>): iz istega vira kot evropske države izvleče obrise izbrane celine in jih poenostavi.</p>
+<p>Posebni primeri: reka svetega Lovrenca je v podatkih ustje (morski poligon), jezeri Maracaibo in Patos sta laguni, Galapaški in Falklandski otoki ter Marajó so regije; Jangce je pod imenoma <code>Chang Jiang</code> in <code>Yangtze</code>, Kaspijsko jezero je morski poligon, Aralsko jezero sta dve jezeri, Bajkonur in Siachen sta vključena v obrisa Kazahstana in Indije.</p>
+
+<h2>17. Testiranje</h2>
+<p>Osnova ni imela avtomatskih testov. Nadgradnja doda <code>backend/scripts/smoke-test.ts</code> (<code>npm run test:smoke</code>), ki proti delujočemu API-ju preveri celoten potek:</p>
+<table class="long">
+  <thead><tr><th>Sklop</th><th>Preveri</th></tr></thead>
+  <tr><td>Točkovanje do oblike</td><td>Klik v Budimpešti je na Donavi, klik na Tirolskem je v Alpah, Pariz ni v Alpah</td></tr>
+  <tr><td>Točkovanje v Ameriki</td><td>St. Louis je na Mississippiju, Aconcagua v Andih, Manaus v Braziliji, Buenos Aires ne</td></tr>
+  <tr><td>Točkovanje v Aziji</td><td>Wuhan je na Jangceju, Katmandu v Himalaji, Tokio na Honšuju, Peking ni v Gobiju, New Delhi je v Indiji, Karači ni</td></tr>
+  <tr><td>Igra glavnih mest</td><td>10 vprašanj, zanimivost skrita, 10 000 točk, rezultat shranjen, osebni rekord</td></tr>
+  <tr><td>Lestvica</td><td>Igralec na tedenski lestvici, lastno mesto v glavi</td></tr>
+  <tr><td>Ponavljanje napak</td><td>Napačni odgovori gredo v ponavljanje, gost ne more ponavljati (401), pravilen odgovor vprašanje premakne</td></tr>
+  <tr><td>Maturitetni način</td><td>Časovna omejitev, brez namigov, iztek časa da 0 točk, napačen vrstni red (409), tuja igra (403)</td></tr>
+  <tr><td>Razred</td><td>Koda, pridružitev, razredna lestvica, nečlan je zavrnjen (403)</td></tr>
+  <tr><td>Izziv</td><td>Enaka vprašanja, primerjava dveh rezultatov</td></tr>
+  <tr><td>Ugotovi državo</td><td>Rezultat na lestvici</td></tr>
+  <tr><td>Celine</td><td>Neveljavna celina (400, <code>antarctica</code>), vprašanja s prave celine, ločeni rekordi in lestvice</td></tr>
+  <tr><td>Napake po celinah</td><td><code>mistakesDueByContinent</code>, ločeno ponavljanje</td></tr>
+  <tr><td>Ugotovi državo in naloga za Ameriko</td><td>Države Južne Amerike, naloga s samo severnoameriškimi vprašanji</td></tr>
+  <tr><td>Analitika razreda</td><td>403 za člana, 404 za nečlana, 400 za neveljavno celino; 3 dijaki, 30 odgovorov, 33 % pravilnih; lastnik in nedokončana naloga nista šteta; najtežja vprašanja, 8 tednov, oznake dijakov, filter celine</td></tr>
+  <tr><td>Azija: igre, lestvice, napake, Ugotovi državo in naloga</td><td>Vprašanja iz Azije, rekord v Evropi ne velja za Azijo, ločena lestvica in ponavljanje, azijske države v Ugotovi državo, naloga s samo azijskimi vprašanji</td></tr>
+  <tr><td>Statistika</td><td>Število iger, niz dni, kategorije, zadnje igre</td></tr>
+</table>
+<p>Rezultat: vseh 16 sklopov uspe. Backend in frontend sta brez napak v <code>tsc</code>, frontend tudi v <code>eslint</code> in <code>next build</code>. Potek je bil ročno preverjen v brskalniku na namizju (1440 × 900) in telefonu (390 × 844).</p>
+
+<h2>18. Dokumentacija</h2>
+<table>
+  <tr><th>Dokument</th><th>Stanje</th><th>Vsebina</th></tr>
+  <tr><td><code>README.md</code></td><td>spremenjeno</td><td>Opis za srednješolce, tabela novosti (tudi analitika in Azija), smoke test</td></tr>
+  <tr><td><code>backend/README.md</code></td><td>spremenjeno</td><td>Kategorije, oblike, težavnost, celine, rezultati, ponavljanje, nov ukaz <code>test:smoke</code></td></tr>
+  <tr><td><code>docs/srednjesolci.md</code></td><td class="new">novo</td><td>Utemeljitev za novo ciljno skupino (motivacija, UI/UX, učitelj, predlog uporabniškega testa)</td></tr>
+  <tr><td><code>docs/nadgradnja.md</code></td><td class="new">novo</td><td>Tehnični pregled vseh sprememb; razdelek 10 o Ameriki, 11 o analitiki razreda, 12 o Aziji</td></tr>
+  <tr><td><code>spremembe.txt</code></td><td class="new">novo</td><td>Kratek seznam sprememb in idej za naprej</td></tr>
+  <tr><td><code>porocila/</code></td><td class="new">novo</td><td>Osebna tehnična poročila in skupno tehnično poročilo</td></tr>
+</table>
+
+<h2>19. Znane omejitve</h2>
+<ul>
+  <li>Vsa vprašanja igre se pošljejo ob začetku, zato je besedilo naslednjih vprašanj mogoče videti vnaprej. Ker je bistvo naloge iskanje na zemljevidu, je to sprejemljivo.</li>
+  <li>Brez strežnika (<code>NEXT_PUBLIC_USE_MOCK_QUESTIONS=true</code>) delujeta samo prvotna načina za Evropo.</li>
+  <li>Povodja (9 vprašanj) niso v nobenem načinu, ker zanje ni zanesljivih oblik.</li>
+  <li>Reke Paragvaj v podatkih Natural Earth ni; Francoska Gvajana je na zemljevidu del Francije.</li>
+  <li>Afrike na zemljevidu ni, zato je na pogledu Azije Egipt prazen; male otoške države Azije so na pogledu celine zelo majhne.</li>
+  <li>Analitika ne zajema igre Ugotovi državo, ker nima kategorij in razdalje; učitelj ne more urediti ali izbrisati naloge.</li>
+  <li>Na telefonu lahko lestvica z več rezultati prekrije gumb za začetek.</li>
+  <li>Uporabniški test z dijaki (predlagan v <code>docs/srednjesolci.md</code>) in preverjanje analitike pri učiteljih še nista izvedena.</li>
+</ul>
+
+<h2>20. Priloga: seznam datotek</h2>
+<div class="files">
+<h3>Dodane datoteke (46)</h3>
+<p><b>Backend (26):</b> <code>drizzle/0003_srednja_sola.sql</code>, <code>drizzle/0004_class_assignments.sql</code>, <code>drizzle/0005_continents.sql</code>, <code>drizzle/0006_asia.sql</code>, <code>drizzle/meta/0003_snapshot.json</code>, <code>drizzle/meta/0004_snapshot.json</code>, <code>drizzle/meta/0005_snapshot.json</code>, <code>drizzle/meta/0006_snapshot.json</code>, <code>scripts/build_countries.mjs</code>, <code>scripts/build_feature_shapes.py</code>, <code>scripts/smoke-test.ts</code>, <code>src/analytics.ts</code>, <code>src/data/americas.geo.json</code>, <code>src/data/asia.geo.json</code>, <code>src/data/featureShapes.geo.json</code>, <code>src/db/seedQuestionsAsia.ts</code>, <code>src/db/seedQuestionsNorthAmerica.ts</code>, <code>src/db/seedQuestionsSouthAmerica.ts</code>, <code>src/featureShapes.ts</code>, <code>src/gameModes.ts</code>, <code>src/results.ts</code>, <code>src/reviews.ts</code>, <code>src/routes/challenges.ts</code>, <code>src/routes/classes.ts</code>, <code>src/routes/quiz.ts</code>, <code>src/routes/stats.ts</code>.</p>
+<p><b>Frontend (17):</b> <code>ui/api/americas.geo.json</code>, <code>ui/api/apiQuizService.ts</code>, <code>ui/api/asia.geo.json</code>, <code>ui/app/Challenge.tsx</code>, <code>ui/app/ClassAnalytics.tsx</code>, <code>ui/app/ClassAssignments.tsx</code>, <code>ui/app/LeaderboardPanel.tsx</code>, <code>ui/app/ModePicker.tsx</code>, <code>ui/app/ProfileDialog.tsx</code>, <code>ui/app/QuestionTimer.tsx</code>, <code>ui/app/ThemeToggle.tsx</code>, <code>ui/app/continents.ts</code>, <code>ui/app/themeScript.ts</code>, <code>ui/app/ui.module.css</code>, <code>ui/app/useMediaQuery.ts</code>, <code>ui/app/useTheme.ts</code>, <code>ui/service/quizService.ts</code>.</p>
+<p><b>Dokumentacija (3):</b> <code>docs/nadgradnja.md</code>, <code>docs/srednjesolci.md</code>, <code>spremembe.txt</code>.</p>
+<h3>Spremenjene datoteke (48)</h3>
+<table class="long">
+  <thead><tr><th>Datoteka</th><th class="num">+</th><th class="num">−</th><th>Datoteka</th><th class="num">+</th><th class="num">−</th></tr></thead>
+  <tr><td><code>README.md</code></td><td class="num">24</td><td class="num">2</td><td><code>components/…/LoadingSpinner.module.css</code></td><td class="num">1</td><td class="num">1</td></tr>
+  <tr><td><code>backend/README.md</code></td><td class="num">39</td><td class="num">4</td><td><code>components/…/Modal.module.css</code></td><td class="num">1</td><td class="num">1</td></tr>
+  <tr><td><code>backend/drizzle/meta/_journal.json</code></td><td class="num">28</td><td class="num">0</td><td><code>components/…/PlayerScore.module.css</code></td><td class="num">54</td><td class="num">3</td></tr>
+  <tr><td><code>backend/package.json</code></td><td class="num">2</td><td class="num">1</td><td><code>components/…/PlayerScore.tsx</code></td><td class="num">27</td><td class="num">2</td></tr>
+  <tr><td><code>backend/src/auth.ts</code></td><td class="num">12</td><td class="num">0</td><td><code>components/…/QuestionPanel.module.css</code></td><td class="num">5</td><td class="num">5</td></tr>
+  <tr><td><code>backend/src/countryGuess.ts</code></td><td class="num">5</td><td class="num">0</td><td><code>components/…/ResultSummary.module.css</code></td><td class="num">45</td><td class="num">30</td></tr>
+  <tr><td><code>backend/src/countryShapes.ts</code></td><td class="num">7</td><td class="num">5</td><td><code>components/…/ResultSummary.tsx</code></td><td class="num">19</td><td class="num">2</td></tr>
+  <tr><td><code>backend/src/db/schema.ts</code></td><td class="num">185</td><td class="num">2</td><td><code>components/…/leaderboardTypes.ts</code></td><td class="num">4</td><td class="num">0</td></tr>
+  <tr><td><code>backend/src/db/seed.ts</code></td><td class="num">17</td><td class="num">3</td><td><code>components/src/index.ts</code></td><td class="num">3</td><td class="num">0</td></tr>
+  <tr><td><code>backend/src/db/seedGuessCountries.ts</code></td><td class="num">76</td><td class="num">0</td><td><code>components/src/theme.css</code></td><td class="num">31</td><td class="num">1</td></tr>
+  <tr><td><code>backend/src/db/seedQuestions.ts</code></td><td class="num">19</td><td class="num">0</td><td><code>ui/api/api.ts</code></td><td class="num">2</td><td class="num">0</td></tr>
+  <tr><td><code>backend/src/routes/countryGuess.ts</code></td><td class="num">39</td><td class="num">7</td><td><code>ui/api/apiCountryGuessService.ts</code></td><td class="num">4</td><td class="num">3</td></tr>
+  <tr><td><code>backend/src/routes/leaderboard.ts</code></td><td class="num">71</td><td class="num">5</td><td><code>ui/api/apiGeoService.ts</code></td><td class="num">9</td><td class="num">1</td></tr>
+  <tr><td><code>backend/src/routes/questions.ts</code></td><td class="num">3</td><td class="num">2</td><td><code>ui/api/mockCountryGuess.ts</code></td><td class="num">7</td><td class="num">1</td></tr>
+  <tr><td><code>backend/src/scoring.ts</code></td><td class="num">42</td><td class="num">12</td><td><code>ui/api/types.ts</code></td><td class="num">183</td><td class="num">0</td></tr>
+  <tr><td><code>backend/src/server.ts</code></td><td class="num">15</td><td class="num">1</td><td><code>ui/app/AccountControls.tsx</code></td><td class="num">11</td><td class="num">3</td></tr>
+  <tr><td><code>components/…/CardsModal.module.css</code></td><td class="num">9</td><td class="num">2</td><td><code>ui/app/AuthDialog.module.css</code></td><td class="num">7</td><td class="num">7</td></tr>
+  <tr><td><code>components/…/CountryGuessPanel.module.css</code></td><td class="num">3</td><td class="num">3</td><td><code>ui/app/Game.tsx</code></td><td class="num">449</td><td class="num">244</td></tr>
+  <tr><td><code>components/…/EuropeMap.module.css</code></td><td class="num">34</td><td class="num">12</td><td><code>ui/app/PointsAward.module.css</code></td><td class="num">1</td><td class="num">1</td></tr>
+  <tr><td><code>components/…/EuropeMap.tsx</code></td><td class="num">279</td><td class="num">91</td><td><code>ui/app/gameText.ts</code></td><td class="num">316</td><td class="num">80</td></tr>
+  <tr><td><code>components/…/GameButton.module.css</code></td><td class="num">1</td><td class="num">2</td><td><code>ui/app/globals.css</code></td><td class="num">4</td><td class="num">2</td></tr>
+  <tr><td><code>components/…/GameplayInstructions.module.css</code></td><td class="num">1</td><td class="num">1</td><td><code>ui/app/layout.tsx</code></td><td class="num">15</td><td class="num">2</td></tr>
+  <tr><td><code>components/…/Leaderboards.module.css</code></td><td class="num">51</td><td class="num">29</td><td><code>ui/app/page.module.css</code></td><td class="num">106</td><td class="num">5</td></tr>
+  <tr><td><code>components/…/Leaderboards.tsx</code></td><td class="num">4</td><td class="num">0</td><td><code>ui/app/useGame.ts</code></td><td class="num">126</td><td class="num">72</td></tr>
+</table>
+<h3>Odstranjene datoteke (1)</h3>
+<p><code>frontend/ui/AGENTS.md</code></p>
+</div>
+
+</body>
+</html>

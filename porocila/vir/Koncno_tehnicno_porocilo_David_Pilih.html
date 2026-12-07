@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<title>Končno tehnično poročilo – David Pilih</title>
+<link rel="stylesheet" href="porocilo.css">
+</head>
+<body>
+
+<h1>Končno tehnično poročilo</h1>
+<p class="meta">David Pilih (DavidPilih) · 7. december 2026</p>
+
+<h2>Pregled prispevka</h2>
+<p>Meridiani je spletna učna igra iz geografije. Osnovna različica je bila namenjena učencem od 7. do 9. razreda in je imela tri načine igre, točke pa je računal brskalnik. Odjemalec uporablja Next.js, React in MapLibre, strežnik pa Express, PostgreSQL z Drizzle ORM. Moj prispevek je osnova nadgradnje za dijake srednjih šol in maturante: igra, ki jo vodi strežnik, točkovanje do prave oblike, novi načini in maturitetni način, lestvice, profil, ponavljanje napak, razredi, izzivi, temni način in utemeljitev za novo ciljno skupino. Poročilo opisuje stanje na veji main (19 commitov od <code>115d289</code> do <code>fe112e4</code>).</p>
+
+<h2>Izbira tehnologij</h2>
+<ul>
+  <li><b>Igra na strežniku</b> namesto računanja točk v brskalniku: rezultatu, ki ga izračuna odjemalec, ni mogoče zaupati, zato ga ni smiselno shraniti na lestvico.</li>
+  <li><b>Natural Earth</b> (javna domena) za oblike rek, gorstev in morij: podatki so prosti in v istem viru kot obrisi držav.</li>
+  <li><b>SQL za lestvice in statistiko</b> (<code>GROUP BY</code>, okenske funkcije): baza izračuna rezultat, strežnik ostane preprost.</li>
+  <li><b>CSS spremenljivke</b> (oblikovni žetoni) za temni način namesto ogrodja: vse komponente uporabljajo iste barve, tema se zamenja na enem mestu.</li>
+  <li><b>Smoke test v TypeScriptu</b> brez testnega ogrodja: preveri celoten potek prek pravega API-ja in baze.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Arhitektura osnovnega projekta je ostala enaka, zato je skupina lahko nadaljevala z znanimi orodji. Nove odvisnosti niso bile potrebne, kar olajša vzdrževanje v majhni skupini.</p>
+
+<h2>Igra, ki jo vodi strežnik, in točkovanje</h2>
+<ul>
+  <li><b>Potek igre</b> (<code>/api/quiz</code>): ustvari igro z 10 vprašanji (brez odgovorov in zanimivosti), odgovor, naslednje vprašanje in konec igre s povzetkom, osebnim rekordom in mestom na lestvici.</li>
+  <li><b>Zaščita:</b> igra se v transakciji zaklene (<code>SELECT … FOR UPDATE</code>), odgovor je mogoč samo na trenutno vprašanje (409), igro prijavljenega igralca igra samo on (403).</li>
+  <li><b>Točkovanje do oblike:</b> skripta <code>build_feature_shapes.py</code> iz Natural Earth izvleče 79 oblik (240 kB). Razdalja je 0, če je klik znotraj območja, sicer najkrajša razdalja do roba ali črte.</li>
+  <li><b>Maturitetni način:</b> polne točke do 10 km namesto 25 km, hitrejše upadanje, brez namigov in 25 s na vprašanje. Čas preverja strežnik s 3 s rezerve.</li>
+  <li><b>Novi načini:</b> mesta, relief, reke in jezera, morja in otoki, regije (18 novih vprašanj: Porurje, Randstad, Mezzogiorno …), vse kategorije in Moje napake. Skupaj 10 načinov namesto 3.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Pri točkovanju do ene točke je bil klik na Donavo pri Budimpešti lahko napačen, kar je nepošteno in zmanjša občutek kompetentnosti. Zanimivost se ne pošlje vnaprej, ker pogosto izda odgovor. Ločena lestvica za maturitetni način prepreči, da bi bili igralci različnih težavnosti primerjani med seboj.</p>
+
+<h2>Lestvice, profil in ponavljanje</h2>
+<ul>
+  <li><b>Baza:</b> migracija <code>0003_srednja_sola</code> doda tabele <code>quiz_games</code>, <code>quiz_answers</code>, <code>game_results</code>, <code>user_question_stats</code>, <code>classes</code>, <code>class_members</code> in <code>challenges</code>.</li>
+  <li><b>Lestvica:</b> najboljši rezultat vsakega igralca, tedenska (od ponedeljka po slovenskem času) in vseh časov, po načinu, težavnosti in razredu. Lastno mesto je v glavi odgovora, da stari odjemalci delujejo.</li>
+  <li><b>Profil</b> (<code>GET /api/me/stats</code>): igre, delež pravilnih, zaporedni dnevi (SQL »gaps and islands«), obvladana vprašanja, graf napredka, kategorije od najslabše, rekordi.</li>
+  <li><b>Moje napake:</b> Leitnerjev sistem s škatlami 0–5 in intervali 1, 3, 7, 14 in 30 dni; posodobitev je en <code>INSERT … ON CONFLICT DO UPDATE</code>.</li>
+  <li><b>Razredi:</b> 6-mestna koda brez zamenljivih znakov (0/O, 1/I/L), razredno lestvico vidijo samo člani.</li>
+  <li><b>Izziv prijatelju:</b> povezava <code>?izziv=…</code>, prijatelj odigra ista vprašanja, rezultati se primerjajo; na telefonu deljenje prek Web Share API.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Utemeljitev sledi teoriji samodeterminacije (Ryan in Deci): izbira načina in težavnosti podpira avtonomijo, profil in ponavljanje kompetentnost, razred in izziv pa povezanost. Razporejeno ponavljanje je ena najbolje podprtih tehnik za dolgoročno pomnjenje (Cepeda in sod.). Tedenska lestvica se vsak ponedeljek začne znova, zato ima tudi nov igralec možnost priti na vrh.</p>
+
+<h2>Vmesnik za srednješolce</h2>
+<ul>
+  <li><b>Besedila</b> so na enem mestu (<code>gameText.ts</code>), kratka in neposredna, brez emojijev in otroških pohval.</li>
+  <li><b>Temni način:</b> privzeto po nastavitvi sistema, ročni preklop, skripta v <code>&lt;head&gt;</code> prepreči utripanje svetle strani. Trde barve v komponentah so zamenjane z žetoni <code>--color-*</code>.</li>
+  <li><b>Telefon:</b> nižje kartice načinov, lestvica ne prekrije rezultata, popup nad točko, <code>100dvh</code>.</li>
+  <li><b>Komponente:</b> izris oblike odgovora (<code>showAnswerShape</code>), temna podlaga zemljevida, nova polja v povzetku in lestvici (<code>extra</code>, <code>actions</code>, <code>toolbar</code>, <code>footer</code>), odštevalnik kot vrstica.</li>
+  <li><b>Dostopnost:</b> segmentni gumbi z <code>role="radio"</code>, viden fokus, <code>lang="sl"</code>, <code>prefers-reduced-motion</code>.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Srednješolci otročje nagrajevanje doživljajo kot pokroviteljsko, vadijo pa pogosto zvečer na lastnem telefonu. Preveč zunanjih nagrad lahko zmanjša notranjo motivacijo, zato so točke in značke povratna informacija o napredku, ne cilj (Deci, Koestner in Ryan). Podrobna utemeljitev je v <code>docs/srednjesolci.md</code>.</p>
+
+<h2>Preverjanje in odprte točke</h2>
+<p>Smoke test (<code>npm run test:smoke</code>) preveri celoten potek prek API-ja v devetih sklopih: točkovanje do Donave in Alp, igro in shranjen rezultat, lestvico z lastnim mestom, ponavljanje napak, maturitetni način z zaščito igre (409, 403), razred, izziv, Ugotovi državo na lestvici in statistiko. Frontend je brez napak v <code>tsc</code>, <code>eslint</code> in <code>next build</code>.</p>
+<ul>
+  <li>Vsa vprašanja igre se pošljejo ob začetku, zato je besedilo naslednjih vprašanj mogoče videti vnaprej.</li>
+  <li>Povodja (9 vprašanj) niso v nobenem načinu, ker zanje ni zanesljivih oblik.</li>
+  <li>Uporabniški test s petimi dijaki, predlagan v <code>docs/srednjesolci.md</code>, še ni izveden.</li>
+</ul>
+
+<h2>Razdelitev ur</h2>
+<p>Skupaj je 25 ur. Delo zajema raziskovanje, izvedbo, preverjanje in dokumentacijo. Ure so ocena glede na obseg posamezne naloge, ne natančna evidenca. Teden pomeni teden projekta (1–4); spremembe so bile v skupni repozitorij objavljene v 4. tednu (30. 11.), veji pa združeni 5. 12.</p>
+<table>
+  <tr><th class="week">Teden</th><th>Delo</th><th class="num">Ure</th></tr>
+  <tr><td class="week">1</td><td>Raziskovanje ciljne skupine in teorije samodeterminacije</td><td class="num">2</td></tr>
+  <tr><td class="week">1</td><td>Raziskovanje ponavljanja z razmikom (Leitnerjev sistem)</td><td class="num">1,5</td></tr>
+  <tr><td class="week">1</td><td>Pregled gimnazijskega učnega načrta za regije</td><td class="num">1,5</td></tr>
+  <tr><td class="week">2</td><td>Raziskovanje podatkov Natural Earth in izračuna razdalje do oblike</td><td class="num">1,5</td></tr>
+  <tr><td class="week">2</td><td>Shema za rezultate, ponavljanje, razrede in izzive</td><td class="num">1,5</td></tr>
+  <tr><td class="week">2</td><td>Točkovanje do oblike in kategorija Regije</td><td class="num">3</td></tr>
+  <tr><td class="week">3</td><td>Igra, ki jo vodi strežnik, lestvice, statistika, razredi in izzivi</td><td class="num">5</td></tr>
+  <tr><td class="week">3</td><td>Smoke test</td><td class="num">1,5</td></tr>
+  <tr><td class="week">3</td><td>Komponente in oblikovni žetoni</td><td class="num">1,5</td></tr>
+  <tr><td class="week">3</td><td>Frontend: novi načini, težavnost, lestvica, profil, izziv</td><td class="num">2,5</td></tr>
+  <tr><td class="week">4</td><td>Besedila za srednješolce in temni način</td><td class="num">1,5</td></tr>
+  <tr><td class="week">4</td><td>Dokumentacija in utemeljitev za ciljno skupino</td><td class="num">1,5</td></tr>
+  <tr><td class="week">4</td><td>Združitev vej</td><td class="num">0,5</td></tr>
+  <tr class="total"><td class="week"></td><td>Skupaj</td><td class="num">25</td></tr>
+</table>
+<p class="note">Po tednih: 1. teden 5 h, 2. teden 6 h, 3. teden 10,5 h, 4. teden 3,5 h.</p>
+
+<h2>Viri</h2>
+<div class="refs">
+  <p>Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., in Rohrer, D. (2006). Distributed practice in verbal recall tasks: a review and quantitative synthesis. <i>Psychological Bulletin</i>, 132(3), 354–380.</p>
+  <p>Deci, E. L., Koestner, R., in Ryan, R. M. (1999). A meta-analytic review of experiments examining the effects of extrinsic rewards on intrinsic motivation. <i>Psychological Bulletin</i>, 125(6), 627–668.</p>
+  <p>Leitner, S. (1972). <i>So lernt man lernen</i>. Freiburg: Herder.</p>
+  <p>Natural Earth. Free vector and raster map data. https://www.naturalearthdata.com</p>
+  <p>Ryan, R. M., in Deci, E. L. (2000). Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. <i>American Psychologist</i>, 55(1), 68–78.</p>
+</div>
+
+</body>
+</html>

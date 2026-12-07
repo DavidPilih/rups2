@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<title>Končno tehnično poročilo – Jan Potočnik</title>
+<link rel="stylesheet" href="porocilo.css">
+</head>
+<body>
+
+<h1>Končno tehnično poročilo</h1>
+<p class="meta">Jan Potočnik (Potomoto17) · 7. december 2026</p>
+
+<h2>Pregled prispevka</h2>
+<p>Meridiani je spletna učna igra iz geografije za dijake srednjih šol. Igralec dobi nalogo, klikne na zemljevid in dobi točke glede na oddaljenost od pravilnega odgovora. Odjemalec uporablja Next.js, React in MapLibre, strežnik pa Express, PostgreSQL z Drizzle ORM. Vse teče v Dockerju. Moj prispevek obsega dva sklopa: razširitev igre z Evrope na Severno in Južno Ameriko ter dokumentacijo sprememb glede na osnovni projekt. Poročilo opisuje stanje na veji main (commita <code>674051d</code> in <code>6ee4733</code>).</p>
+
+<h2>Izbira tehnologij</h2>
+<p>Pri razširitvi so prednost dobile rešitve, ki ne dodajo novih odvisnosti in uporabijo to, kar projekt že ima.</p>
+<ul>
+  <li><b>Celina kot stolpec v bazi</b> namesto novih načinov igre: vsak obstoječi način, lestvica, ponavljanje napak, izziv in razredna naloga dobi celino z enim stolpcem <code>continent</code>, nobenega dela ni treba podvajati.</li>
+  <li><b>Isti vir obrisov kot pri Evropi</b> (Natural Earth prek <code>datasets/geo-countries</code>): imena in natančnost držav so enaki, točkovanje pa deluje brez sprememb.</li>
+  <li><b>Lastna skripta v Node.js</b> za poenostavitev obrisov (Douglas-Peucker) namesto knjižnice: algoritem je kratek, skripta pa teče brez dodatnih paketov.</li>
+  <li><b>Python v Dockerju</b> za obstoječo skripto oblik: Pythona ni bilo treba nameščati v sistem, ukaz pa deluje enako pri vseh članih.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Privzeta vrednost stolpca je <code>europe</code>, zato so obstoječi rezultati samodejno evropski, odjemalci, ki celine ne pošljejo, pa delujejo kot prej. Ker sta Evropa in Amerika v enem sloju zemljevida, ob menjavi celine ni treba nalagati novih podatkov.</p>
+
+<h2>Vprašanja in države</h2>
+<p>Napisal sem 226 vprašanj v datotekah <code>seedQuestionsNorthAmerica.ts</code> in <code>seedQuestionsSouthAmerica.ts</code>. Mehika, Srednja Amerika in Karibi spadajo k Severni Ameriki.</p>
+<ul>
+  <li><b>Številke</b> so stalne: <code>100000 + kategorija × 1000 + n</code> za Severno in <code>200000 + …</code> za Južno Ameriko (npr. 108001 Mississippi). Seed tako ob vsakem zagonu posodobi iste vrstice in napredek igralcev ostane.</li>
+  <li><b>Polja</b> so enaka kot pri Evropi: naloga, namig, zanimivost, koordinate in pri državah ime obrisa.</li>
+  <li><b>Regije</b> sledijo gimnazijskemu učnemu načrtu: Silicijeva dolina, Rjavi pas, koruzni pas, naftni peski Athabasca, lok krčenja Amazonije, litijev trikotnik, Itaipú, Carajás.</li>
+  <li><b>Ugotovi državo</b> ima 16 držav Severne in 12 Južne Amerike z drugimi sprejetimi imeni (npr. »ZDA«).</li>
+</ul>
+<table>
+  <tr><th>Kategorija</th><th class="num">Severna Amerika</th><th class="num">Južna Amerika</th></tr>
+  <tr><td>Glavna mesta, države, mesta</td><td class="num">52</td><td class="num">43</td></tr>
+  <tr><td>Relief</td><td class="num">22</td><td class="num">15</td></tr>
+  <tr><td>Morja in otoki</td><td class="num">25</td><td class="num">12</td></tr>
+  <tr><td>Reke in jezera</td><td class="num">22</td><td class="num">15</td></tr>
+  <tr><td>Regije</td><td class="num">10</td><td class="num">10</td></tr>
+  <tr class="total"><td>Skupaj</td><td class="num">131</td><td class="num">95</td></tr>
+</table>
+<p class="why">Zakaj</p>
+<p>Zanimivost se pokaže po odgovoru, zato napaka postane učna priložnost; preverjanje znanja dolgoročno izboljša pomnjenje bolj kot ponovno branje (Roediger in Karpicke). Majhnih držav Malih Antilov ni v Ugotovi državo, ker so na zemljevidu premajhne, enako kot evropske mikrodržave.</p>
+
+<h2>Geografski podatki</h2>
+<ul>
+  <li><b>Obrisi držav:</b> skripta <code>build_americas_countries.mjs</code> izvleče 55 držav in ozemelj, jih poenostavi s toleranco 0,01° (~1 km), zaokroži na ~10 m in odstrani otočke pod ~2 km². Sama Kanada ima v izvirniku 1,5 MB, vsa Amerika po obdelavi 1,3 MB.</li>
+  <li><b>Oblike za točkovanje:</b> skripto <code>build_feature_shapes.py</code> sem razširil s 112 oblikami (70 + 42). Vsako obliko obreže na okvir njene celine, ki ga določi po številki vprašanja.</li>
+  <li><b>Posebni primeri:</b> reka svetega Lovrenca je v podatkih le kratka črta, zato se uporabi ustje iz morskega sloja; jezeri Maracaibo in Patos sta laguni, Galapaški in Falklandski otoki pa regije.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Brskalnik mora obrise naložiti ob vsakem obisku, zato je velikost pomembna, ~1 km pa je pod natančnostjo klika na pogledu celine. Algoritem Douglas-Peucker (Douglas in Peucker) ohrani obliko obale in izpusti le točke, ki je ne spremenijo. Napisan je iterativno, da dolgi obrisi ne prenapolnijo sklada.</p>
+
+<h2>Strežnik in vmesnik</h2>
+<ul>
+  <li><b>Baza:</b> migracija <code>0005_continents</code> doda enum in stolpec v šest tabel ter celino v indeks lestvice.</li>
+  <li><b>API:</b> igre, Ugotovi državo, lestvica, statistika, naloge in izzivi sprejmejo ali vrnejo celino; neveljavna vrednost vrne 400. Skupni tip <code>ResultCategory</code> (način, celina, težavnost) zagotovi, da TypeScript javi vsak klic brez celine.</li>
+  <li><b>Izbira celine</b> je stikalo nad težavnostjo; shrani se v <code>localStorage</code>.</li>
+  <li><b>Zemljevid:</b> komponenta <code>EuropeMap</code> ima novo lastnost <code>view</code> in se ob menjavi celine animirano premakne. Barve so zbrane v eni strukturi, ameriške pa razporejene tako, da sosednje države niso enake.</li>
+  <li><b>Ločeni rezultati:</b> lestvica, profil (gumb za ponavljanje po celinah), naloge in izzivi prikazujejo celino.</li>
+</ul>
+<p class="why">Zakaj</p>
+<p>Rekord v Evropi ne sme pomeniti rekorda v Ameriki, sicer primerjava na lestvici ni poštena. Ponavljanje napak se igra za izbrano celino, ker zemljevid prikazuje eno celino naenkrat.</p>
+
+<h2>Pomen za srednješolce</h2>
+<ul>
+  <li><b>Vsebina:</b> gimnazijski učni načrt geografije obravnava tudi Ameriko, zato dijak v igri vadi snov, ki jo potrebuje za test in maturo, ne le evropske prestolnice.</li>
+  <li><b>Motivacija:</b> izbira celine podpira avtonomijo, ločene lestvice in rekordi po celinah pa kompetentnost, ker dijak napreduje na vsaki celini posebej in ne tekmuje z rekordi drugje.</li>
+  <li><b>UI/UX:</b> celina je eno stikalo, ki se zapomni, zato dijak na telefonu ne izbira vsakič znova; animiran premik zemljevida jasno pokaže, kje bo igral.</li>
+</ul>
+
+<h2>Dokumentacija</h2>
+<ul>
+  <li><code>docs/nadgradnja.md</code>: razdelek o Ameriki z desetimi podrazdelki, tudi postopek za dodajanje nove celine, po katerem je bila kasneje dodana Azija.</li>
+  <li><code>spremembe.pdf</code>: podrobna primerjava nadgrajenega projekta z osnovnim repozitorijem (funkcionalnosti, baza, API, vmesnik, testi in seznam vseh datotek), dopolnjena z analitiko razreda in Azijo.</li>
+  <li><code>README.md</code>, <code>backend/README.md</code>, <code>spremembe.txt</code>: celine, nove datoteke in ukazi.</li>
+  <li><b>Skupno tehnično poročilo</b> (<code>porocila/Skupno_tehnicno_porocilo.pdf</code>): prispevki vseh članov, skupne odločitve in mejniki po tednih.</li>
+</ul>
+
+<h2>Preverjanje in odprte točke</h2>
+<p>Smoke test sem razširil s štirimi sklopi: točkovanje v Ameriki (St. Louis je na Mississippiju, Manaus v Braziliji), ločene lestvice in rekordi po celinah, ločeno ponavljanje napak ter Ugotovi državo in razredna naloga za Ameriko. Vseh 13 sklopov je uspelo, tudi 9 prej obstoječih. S skripto sem preveril, da vseh 28 točk vprašanj o državah leži znotraj pravega obrisa in da evropske oblike po ponovni gradnji ostanejo enake. Potek sem preveril v brskalniku na namizju in telefonu.</p>
+<ul>
+  <li>Brez strežnika (vzorčni podatki) je na voljo samo Evropa.</li>
+  <li>Reke Paragvaj v podatkih ni; Francoska Gvajana je na zemljevidu del Francije.</li>
+  <li>Pri morjih Južne Amerike je samo 5 vprašanj.</li>
+  <li>Vsebino vprašanj je treba še pregledati po učnem načrtu in preveriti pri dijakih.</li>
+</ul>
+
+<h2>Razdelitev ur</h2>
+<p>Skupaj je 23 ur. Delo zajema raziskovanje, izvedbo, preverjanje in dokumentacijo. Ure so ocena glede na obseg posamezne naloge, ne natančna evidenca. Teden pomeni teden projekta (1–4); spremembe so bile v skupni repozitorij objavljene v 4. tednu.</p>
+<table>
+  <tr><th class="week">Teden</th><th>Delo</th><th class="num">Ure</th></tr>
+  <tr><td class="week">1</td><td>Raziskovanje virov geografskih podatkov (Natural Earth, geo-countries)</td><td class="num">1,5</td></tr>
+  <tr><td class="week">1</td><td>Pregled učnega načrta za geografijo Severne in Južne Amerike</td><td class="num">1,5</td></tr>
+  <tr><td class="week">2</td><td>Preverjanje dejstev za zanimivosti v virih</td><td class="num">2</td></tr>
+  <tr><td class="week">2</td><td>Raziskovanje poenostavljanja obrisov (Douglas-Peucker)</td><td class="num">1</td></tr>
+  <tr><td class="week">2</td><td>Analiza vezave igre na Evropo in zasnova</td><td class="num">1,5</td></tr>
+  <tr><td class="week">3</td><td>Vprašanja za Severno in Južno Ameriko, države za Ugotovi državo</td><td class="num">5</td></tr>
+  <tr><td class="week">3</td><td>Obrisi držav in oblike za točkovanje</td><td class="num">3</td></tr>
+  <tr><td class="week">4</td><td>Baza, API in ločeni rezultati po celinah</td><td class="num">2,5</td></tr>
+  <tr><td class="week">4</td><td>Stikalo celine, zemljevid, lestvica, profil in naloge</td><td class="num">2</td></tr>
+  <tr><td class="week">4</td><td>Smoke test in preverjanje v brskalniku</td><td class="num">1,5</td></tr>
+  <tr><td class="week">4</td><td>Tehnična dokumentacija in <code>spremembe.pdf</code></td><td class="num">1,5</td></tr>
+  <tr class="total"><td class="week"></td><td>Skupaj</td><td class="num">23</td></tr>
+</table>
+<p class="note">Po tednih: 1. teden 3 h, 2. teden 4,5 h, 3. teden 8 h, 4. teden 7,5 h.</p>
+
+<h2>Viri</h2>
+<div class="refs">
+  <p>Douglas, D. H., in Peucker, T. K. (1973). Algorithms for the reduction of the number of points required to represent a digitized line or its caricature. <i>The Canadian Cartographer</i>, 10(2), 112–122.</p>
+  <p>Natural Earth. Free vector and raster map data. https://www.naturalearthdata.com</p>
+  <p>Roediger, H. L., in Karpicke, J. D. (2006). Test-enhanced learning: taking memory tests improves long-term retention. <i>Psychological Science</i>, 17(3), 249–255.</p>
+</div>
+
+</body>
+</html>

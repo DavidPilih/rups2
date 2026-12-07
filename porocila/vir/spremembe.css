@@ -1,0 +1,94 @@
+/* Slog dokumenta spremembe.pdf (tisk v PDF z Edge/Chrome, A4). */
+@page {
+  size: A4;
+  margin: 16mm 15mm 16mm 15mm;
+  @bottom-center {
+    content: "Meridiani – spremembe glede na osnovni projekt · stran " counter(page) " / " counter(pages);
+    font-family: "Segoe UI", sans-serif;
+    font-size: 6pt;
+    color: #282c34;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 9.9pt;
+  line-height: 1.55;
+  color: #1b2233;
+  background: #fff;
+}
+
+h1 { font-size: 21.7pt; color: #17213d; margin: 0 0 4pt; line-height: 1.2; }
+
+h2 {
+  font-size: 13.8pt;
+  color: #17213d;
+  margin: 16pt 0 7pt;
+  padding-bottom: 3pt;
+  border-bottom: 1.5pt solid #4361d8;
+  break-after: avoid;
+}
+
+h3 { font-size: 11pt; color: #17213d; margin: 10pt 0 4pt; break-after: avoid; }
+
+.subtitle { font-size: 10.8pt; color: #4b5670; margin: 0 0 4pt; }
+.basis { font-size: 8.9pt; color: #5b6478; margin: 0 0 10pt; }
+
+p { margin: 0 0 6pt; }
+ul { margin: 4pt 0 8pt; padding-left: 15pt; }
+li { margin: 0 0 3pt; }
+
+code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 8.5pt;
+  background: #eef1f6;
+  border-radius: 3pt;
+  padding: 0 2.5pt;
+}
+
+.cards { display: flex; gap: 7pt; margin: 4pt 0 12pt; }
+.card {
+  flex: 1;
+  border: 0.8pt solid #d7dcea;
+  border-radius: 6pt;
+  background: #f7f8fc;
+  padding: 7pt 8pt;
+}
+.card b { display: block; font-size: 14.8pt; color: #4361d8; line-height: 1.25; }
+.card span { display: block; font-size: 8.4pt; color: #4b5670; line-height: 1.35; }
+
+.toc { columns: 2; column-gap: 24pt; margin: 4pt 0 8pt; padding-left: 18pt; font-size: 9.4pt; }
+.toc li { margin: 0 0 1pt; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6pt 0 10pt;
+  font-size: 8.8pt;
+  line-height: 1.4;
+  break-inside: avoid;
+}
+table.long { break-inside: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+
+th {
+  background: #eef1f8;
+  color: #2b3550;
+  text-align: left;
+  font-weight: 600;
+  border: 0.6pt solid #d7dcea;
+  padding: 4pt 6pt;
+}
+
+td { border: 0.6pt solid #d7dcea; padding: 4pt 6pt; vertical-align: top; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+tr.total td { font-weight: 700; background: #f7f8fc; }
+
+.new { color: #1f8a4c; font-weight: 600; }
+.files { font-size: 8.8pt; }
+.files p { margin-bottom: 5pt; }

@@ -1,7 +1,7 @@
 Spremembe - nadgradnja Meridiani za srednješolce
 
 - Igro vodi strežnik, rezultati se shranjujejo v bazo
-- Lestvice: tedenska / vse čase, po načinu, težavnosti in razredu
+- Lestvice: tedenska / vse čase, po načinu, težavnosti, celini in razredu
 - Novi načini: Relief, Reke in jezera, Morja in otoki, Regije, Vse kategorije
 - Točkovanje do prave oblike reke, gorstva, morja (Natural Earth)
 - Maturitetni način: brez namigov, 25 s na vprašanje, strožje točke
@@ -10,10 +10,17 @@ Spremembe - nadgradnja Meridiani za srednješolce
 - Razredi s kodo in razredna lestvica
 - Izziv prijatelju z enakimi vprašanji
 - Besedila za srednješolce, temni način, prilagoditev za telefon
-- Dokumentacija: docs/srednjesolci.md, docs/nadgradnja.md
+- Pregled vseh odgovorov na zemljevidu po koncu igre, povzetek pod zemljevidom
+- Animacija točk (slot machine)
+- Razredne naloge: učitelj objavi isto nalogo za cel razred in vidi uspešnost po vprašanjih
+- Dokumentacija: docs/srednjesolci.md, docs/nadgradnja.md, spremembe.pdf, porocila/
 - Severna in Južna Amerika: stikalo celine, vsi načini, lestvice in napake ločeno po celinah
 - Analitika razreda za učitelja: šibke kategorije, najtežja vprašanja, aktivnost po tednih, dijaki, ki zaostajajo ali ne igrajo
-- Azija: četrta celina z vsemi načini (107 vprašanj, 50 oblik za točkovanje, 35 držav za Ugotovi državo)
+- Azija: četrta celina z vsemi načini (107 vprašanj, 50 oblik za točkovanje, 35 držav za Ugotovi državo, 51 obrisov držav)
+  - migracija 0006_asia, skripta build_countries.mjs za obrise poljubne celine
+  - Rusija in Turčija ostaneta pri Evropi, vprašanja o Sibiriji so vključena
+  - na telefonu kratka imena celin, da so štiri v eni vrstici
+- Smoke test: 16 sklopov (točkovanje, igre, lestvice, napake, razredi, naloge, izzivi, analitika, celine)
 
 
 Kaj bi še lahko naredili:

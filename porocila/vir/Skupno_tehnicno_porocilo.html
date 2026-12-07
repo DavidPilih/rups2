@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<title>Skupno tehnično poročilo – Meridiani za srednješolce</title>
+<link rel="stylesheet" href="porocilo.css">
+</head>
+<body>
+
+<h1>Skupno tehnično poročilo</h1>
+<p class="meta">Meridiani za srednješolce · David Pilih, Jan Potočnik, Liam Einar Matko Marcius, Tine Jereb · 7. december 2026</p>
+
+<div class="cards">
+  <div class="card"><b>3 → 10</b><span>načinov igre</span></div>
+  <div class="card"><b>1 → 4</b><span>celine (Evropa, Severna in Južna Amerika, Azija)</span></div>
+  <div class="card"><b>230 → 581</b><span>vprašanj v bazi</span></div>
+  <div class="card"><b>12 → 27</b><span>endpointov API-ja</span></div>
+  <div class="card"><b>0 → 16</b><span>sklopov smoke testa</span></div>
+</div>
+
+<h2>1. Povzetek</h2>
+<p>Skupina je nadgradila projekt <b>Meridiani</b> (<code>github.com/trajkovskim/rups-rv4</code>), spletno učno igro iz geografije Evrope za 7.–9. razred osnovne šole, in ga usmerila k novi ciljni skupini: <b>dijakom srednjih šol in maturantom</b>. Igralec izbere celino in način, klikne na zemljevid in dobi točke glede na oddaljenost od pravilnega odgovora. Nadgradnja je v repozitoriju <code>github.com/DavidPilih/rups2</code> na veji main.</p>
+<p>Poročilo združuje prispevke vseh štirih članov, seznam sprememb iz <code>spremembe.txt</code>, skupne odločitve, časovne mejnike po tednih in utemeljitev, kako nova ciljna skupina vpliva na motivacijo in uporabniško izkušnjo. Podrobnosti posameznih delov so v osebnih tehničnih poročilih, podrobna primerjava z osnovo po datotekah pa v <code>spremembe.pdf</code>.</p>
+
+<h2>2. Izbira projekta</h2>
+<p>Po pregledu projektov sošolcev smo izbrali Meridiani. Odločili so trije razlogi:</p>
+<ul>
+  <li><b>Potencial za nadgradnjo:</b> osnova je delovala, a je imela jasne vrzeli. Točke je seštel brskalnik, rezultatov ni bilo mogoče shraniti, endpoint za lestvico je vedno vrnil prazen seznam, reke in gorstva so se točkovala do ene točke, igra pa je poznala samo Evropo in tri načine. Vsaka vrzel je bila samostojen sklop dela, primeren za razdelitev med štiri člane.</li>
+  <li><b>Prilagodljivost za srednješolce:</b> geografija je obvezen predmet v gimnaziji in izbirni predmet na splošni maturi. Snov (relief, vode, regije, gospodarstvo, svetovne celine) je neposredno uporabna za igro na zemljevidu, zato prilagoditev ni le kozmetična.</li>
+  <li><b>Urejena tehnična osnova:</b> jasno ločeni odjemalec, knjižnica komponent in strežnik, migracije baze in zagon z enim ukazom v Dockerju. Vsak član lahko projekt zažene z enim ukazom, deli pa so dovolj ločeni za vzporedno delo.</li>
+</ul>
+
+<h2>3. Analiza osnovnega projekta</h2>
+<h3>Arhitektura</h3>
+<table>
+  <tr><th>Del</th><th>Tehnologija</th><th>Vloga</th></tr>
+  <tr><td><code>frontend/ui</code></td><td>Next.js, React</td><td>Aplikacija: izbira načina, tok igre, prijava</td></tr>
+  <tr><td><code>frontend/components</code></td><td>React, Vite, MapLibre</td><td>Knjižnica komponent: zemljevid (<code>EuropeMap</code>), plošča vprašanja, povzetek, lestvica</td></tr>
+  <tr><td><code>backend</code></td><td>Express, Drizzle ORM, PostgreSQL</td><td>API za prijavo, vprašanja, preverjanje odgovora in Ugotovi državo; seed vprašanj</td></tr>
+  <tr><td><code>docker-compose.yml</code></td><td>Docker Compose</td><td>Baza, API in aplikacija z enim ukazom; migracije ob zagonu</td></tr>
+</table>
+<h3>Funkcionalnosti in ugotovljene pomanjkljivosti</h3>
+<table>
+  <tr><th>Področje</th><th>Stanje v osnovi</th><th>Posledica</th></tr>
+  <tr><td>Točkovanje</td><td>Brskalnik pokliče <code>/api/questions/check</code> in točke sešteje sam</td><td>Rezultatu ni mogoče zaupati, zato ga ni smiselno shraniti</td></tr>
+  <tr><td>Lestvica</td><td>Endpoint vrne <code>[]</code></td><td>Ni primerjave z drugimi, ni ponovne motivacije</td></tr>
+  <tr><td>Reke, gorstva, morja</td><td>Razdalja do ene točke</td><td>Pravilen klik na reko je lahko ocenjen kot napačen</td></tr>
+  <tr><td>Vsebina</td><td>230 vprašanj, samo Evropa, 3 načini</td><td>Premalo za gimnazijski učni načrt</td></tr>
+  <tr><td>Napredek</td><td>Ni profila ne ponavljanja</td><td>Dijak ne ve, kaj mora še vaditi</td></tr>
+  <tr><td>Vmesnik</td><td>Ton za osnovnošolce, samo svetel videz</td><td>Za mladostnike deluje otročje</td></tr>
+  <tr><td>Testi</td><td>Ni samodejnih testov</td><td>Spremembe štirih ljudi je težko varno združiti</td></tr>
+</table>
+
+<h2>4. Skupne odločitve</h2>
+<table>
+  <tr><th>Odločitev</th><th>Utemeljitev</th></tr>
+  <tr><td>Arhitektura in tehnologije ostanejo, brez novih odvisnosti</td><td>Skupina nadaljuje z znanimi orodji; majhna ekipa lažje vzdržuje manj paketov. Grafi so v SVG in CSS, animacije v CSS, poenostavitev obrisov v lastni skripti.</td></tr>
+  <tr><td>Igro najprej prenesemo na strežnik (<code>/api/quiz</code>)</td><td>Lestvice, profil, ponavljanje, izzivi, naloge in analitika potrebujejo zaupanja vreden, shranjen rezultat. Zato je bila to osnova, na kateri so gradili ostali sklopi.</td></tr>
+  <tr><td>Teorija samodeterminacije kot skupni okvir motivacije</td><td>Vsaka funkcionalnost je utemeljena z avtonomijo, kompetentnostjo ali povezanostjo (<code>docs/srednjesolci.md</code>); točke so povratna informacija, ne cilj.</td></tr>
+  <tr><td>Vsa besedila v <code>gameText.ts</code>, kratek ton brez emojijev</td><td>Enoten ton za srednješolce; besedila je mogoče spremeniti brez poseganja v logiko.</td></tr>
+  <tr><td>Celina je lastnost igre, ne nov način</td><td>En stolpec <code>continent</code> doda celino vsem načinom, lestvicam, napakam, izzivom in nalogam. Postopek za novo celino je dokumentiran, po njem je bila dodana Azija.</td></tr>
+  <tr><td>Skupni smoke test kot dogovor o kakovosti</td><td>Vsak član ob svoji spremembi doda sklope v <code>npm run test:smoke</code>; ob oddaji uspe vseh 16 sklopov.</td></tr>
+  <tr><td>Dokumentacija v slovenščini v repozitoriju</td><td><code>docs/nadgradnja.md</code> (tehnično), <code>docs/srednjesolci.md</code> (ciljna skupina), <code>spremembe.txt</code> (kratek seznam), <code>spremembe.pdf</code> (primerjava z osnovo).</td></tr>
+  <tr><td>Analitiko vidi samo učitelj</td><td>Javno označevanje šibkejših dijakov bi škodilo njihovi motivaciji; analitika je podpora učitelju, ne nadzor.</td></tr>
+</table>
+
+<h2>5. Časovni mejniki</h2>
+<p>Projekt je potekal štiri tedne po zaključku osnovnega projekta (zadnji commit osnove 6. 11. 2026). Člani so delali lokalno in na vejah; v skupni repozitorij so spremembe objavili v 4. tednu, zato so datumi commitov od 30. 11. do 6. 12.</p>
+<table class="long">
+  <thead><tr><th class="week">Teden</th><th>Delo</th><th>Mejnik</th></tr></thead>
+  <tr><td class="week">1<br><span class="note">9.–15. 11.</span></td><td>Pregled projektov sošolcev, izbira projekta, zagon in analiza osnove, opredelitev ciljne skupine, razdelitev sklopov. Raziskovanje: teorija samodeterminacije, ponavljanje z razmikom, viri geografskih podatkov, potrebe učitelja.</td><td><b>M1:</b> izbran projekt, sprejete skupne odločitve, vsak član ima svoj sklop</td></tr>
+  <tr><td class="week">2<br><span class="note">16.–22. 11.</span></td><td>Shema baze za rezultate, ponavljanje, razrede in izzive; točkovanje do oblike in kategorija Regije (David). Analiza vezave igre na Evropo (Jan), animacija točk (Liam), funkcije PostgreSQL in učni načrt za Azijo (Tine).</td><td><b>M2:</b> zasnova sheme in točkovanja, zasnova celin</td></tr>
+  <tr><td class="week">3<br><span class="note">23.–29. 11.</span></td><td>Igra, ki jo vodi strežnik, lestvice, profil, razredi, izzivi, smoke test, komponente in nov vmesnik (David). Vprašanja in obrisi za Ameriko (Jan), pregled odgovorov na zemljevidu (Liam), vprašanja in oblike za Azijo (Tine).</td><td><b>M3:</b> deluje celoten tok igre na strežniku; vsebina za nove celine pripravljena</td></tr>
+  <tr><td class="week">4<br><span class="note">30. 11.–6. 12.</span></td><td>30. 11.: osnova nadgradnje v main (18 commitov). 5. 12.: pregled odgovorov, animacija in razredne naloge (veja <code>liam</code>, PR #1). 6. 12.: Severna in Južna Amerika ter <code>spremembe.pdf</code>; analitika razreda in Azija; končna poročila.</td><td><b>M4:</b> vse funkcionalnosti v main, vseh 16 sklopov smoke testa uspe, oddana poročila</td></tr>
+</table>
+<h3>Ure po tednih</h3>
+<table>
+  <tr><th>Član</th><th class="num">1. teden</th><th class="num">2. teden</th><th class="num">3. teden</th><th class="num">4. teden</th><th class="num">Skupaj</th></tr>
+  <tr><td>David Pilih</td><td class="num">5</td><td class="num">6</td><td class="num">10,5</td><td class="num">3,5</td><td class="num">25</td></tr>
+  <tr><td>Jan Potočnik</td><td class="num">3</td><td class="num">4,5</td><td class="num">8</td><td class="num">7,5</td><td class="num">23</td></tr>
+  <tr><td>Liam Einar Matko Marcius</td><td class="num">2,5</td><td class="num">3,5</td><td class="num">5,5</td><td class="num">9,5</td><td class="num">21</td></tr>
+  <tr><td>Tine Jereb</td><td class="num">1,5</td><td class="num">3</td><td class="num">5,5</td><td class="num">13,5</td><td class="num">23,5</td></tr>
+  <tr class="total"><td>Skupaj</td><td class="num">12</td><td class="num">17</td><td class="num">29,5</td><td class="num">34</td><td class="num">92,5</td></tr>
+</table>
+<p class="note">Ure so ocena glede na obseg nalog, ne natančna evidenca; razčlenitev je v osebnih poročilih.</p>
+
+<h2>6. Prispevki članov</h2>
+
+<div class="member">
+<h3>David Pilih: osnova nadgradnje za srednješolce</h3>
+<ul>
+  <li><b>Igra, ki jo vodi strežnik</b> (<code>/api/quiz</code>): 10 vprašanj brez odgovorov, zaklepanje igre v transakciji, zaščita vrstnega reda (409) in lastništva (403), povzetek z osebnim rekordom in mestom na lestvici.</li>
+  <li><b>Točkovanje do prave oblike</b> rek, gorstev, morij, jezer in otokov iz Natural Earth (<code>featureShapes.ts</code>, <code>build_feature_shapes.py</code>).</li>
+  <li><b>Novi načini</b> (relief, reke in jezera, morja in otoki, regije z 18 vprašanji, vse kategorije, Moje napake) in <b>maturitetni način</b> (10 km, brez namigov, 25 s).</li>
+  <li><b>Lestvice</b> (tedenska in vseh časov, po načinu, težavnosti in razredu), <b>profil</b> s statistiko, <b>ponavljanje z razmikom</b> (Leitner), <b>razredi</b> s kodo in <b>izziv prijatelju</b>.</li>
+  <li><b>Vmesnik za srednješolce:</b> besedila v <code>gameText.ts</code>, temni način z oblikovnimi žetoni, prilagoditev za telefon, dostopnost.</li>
+  <li><b>Smoke test</b> (9 sklopov), migracija <code>0003_srednja_sola</code>, <code>docs/srednjesolci.md</code> in <code>docs/nadgradnja.md</code>.</li>
+</ul>
+</div>
+
+<div class="member">
+<h3>Jan Potočnik: Severna in Južna Amerika, dokumentacija sprememb</h3>
+<ul>
+  <li><b>Celina kot lastnost igre:</b> migracija <code>0005_continents</code> (enum in stolpec v šestih tabelah), celina v vseh endpointih, skupni tip <code>ResultCategory</code>.</li>
+  <li><b>Vsebina:</b> 226 vprašanj (131 za Severno, 95 za Južno Ameriko), 28 držav za Ugotovi državo, regije po gimnazijskem učnem načrtu.</li>
+  <li><b>Geografski podatki:</b> obrisi 55 držav in ozemelj (Douglas-Peucker, 1,3 MB), 112 novih oblik za točkovanje.</li>
+  <li><b>Vmesnik:</b> stikalo celine, pogled zemljevida po celinah, barve držav, ločene lestvice, rekordi in ponavljanje po celinah.</li>
+  <li><b>Preverjanje in dokumentacija:</b> 4 sklopi smoke testa, razdelek o Ameriki in postopek za novo celino v <code>docs/nadgradnja.md</code>, <code>spremembe.pdf</code> in skupno poročilo.</li>
+</ul>
+</div>
+
+<div class="member">
+<h3>Liam Einar Matko Marcius: pregled odgovorov, animacija točk, razredne naloge</h3>
+<ul>
+  <li><b>Pregled odgovorov po igri:</b> vsi kliki in pravilne lokacije na zemljevidu, oštevilčene oznake, cele oblike, <code>fitBounds</code>, gumb »Pokaži na zemljevidu« za posamezen odgovor, povzetek pod zemljevidom.</li>
+  <li><b>Animacija točk</b> v komponenti <code>PlayerScore</code> (»slot machine«, samo spremenjene števke, <code>aria-hidden</code>, <code>prefers-reduced-motion</code>).</li>
+  <li><b>Razredne naloge:</b> migracija <code>0004_class_assignments</code>, objava naloge z izbranimi temami in številom vprašanj, ena oddaja na dijaka, rezultati po vprašanjih za učitelja (<code>ClassAssignments.tsx</code>).</li>
+</ul>
+</div>
+
+<div class="member">
+<h3>Tine Jereb: analitika razreda, Azija</h3>
+<ul>
+  <li><b>Analitika razreda za učitelja</b> (<code>analytics.ts</code>, <code>ClassAnalytics.tsx</code>, <code>GET /api/classes/:id/analytics</code>): povzetek, kategorije od najslabše, 10 najtežjih vprašanj z mediano razdalje, aktivnost v 8 tednih, dijaki z oznakama »neaktiven« in »pod povprečjem«, filter celine.</li>
+  <li><b>Azija</b> kot četrta celina: migracija <code>0006_asia</code>, 107 vprašanj, 50 oblik, 35 držav za Ugotovi državo, 51 obrisov; posplošena skripta <code>build_countries.mjs</code>.</li>
+  <li><b>Vmesnik:</b> pogled na Azijo, barve azijskih držav, kratka imena celin na telefonu z <code>aria-label</code>.</li>
+  <li><b>Preverjanje:</b> 3 sklopi smoke testa, razdelka 11 in 12 v <code>docs/nadgradnja.md</code>, razdelek o učitelju v <code>docs/srednjesolci.md</code>.</li>
+</ul>
+</div>
+
+<h2>7. Seznam sprememb</h2>
+<p>Seznam povzema <code>spremembe.txt</code> in za vsako spremembo navaja avtorja.</p>
+<table class="long">
+  <thead><tr><th>Sprememba</th><th>Avtor</th></tr></thead>
+  <tr><td>Igro vodi strežnik, rezultati se shranjujejo v bazo</td><td>David</td></tr>
+  <tr><td>Lestvice: tedenska in vseh časov, po načinu, težavnosti in razredu (po celinah: Jan)</td><td>David, Jan</td></tr>
+  <tr><td>Novi načini: Relief, Reke in jezera, Morja in otoki, Regije, Vse kategorije</td><td>David</td></tr>
+  <tr><td>Točkovanje do prave oblike reke, gorstva, morja (Evropa: David, Amerika: Jan, Azija: Tine)</td><td>David, Jan, Tine</td></tr>
+  <tr><td>Maturitetni način: brez namigov, 25 s na vprašanje, strožje točke</td><td>David</td></tr>
+  <tr><td>Moje napake: ponavljanje zgrešenih vprašanj z razmikom</td><td>David</td></tr>
+  <tr><td>Profil: statistika, napredek, najšibkejše kategorije</td><td>David</td></tr>
+  <tr><td>Razredi s kodo in razredna lestvica</td><td>David</td></tr>
+  <tr><td>Izziv prijatelju z enakimi vprašanji</td><td>David</td></tr>
+  <tr><td>Besedila za srednješolce, temni način, prilagoditev za telefon</td><td>David</td></tr>
+  <tr><td>Pregled vseh odgovorov na zemljevidu po koncu igre, povzetek pod zemljevidom</td><td>Liam</td></tr>
+  <tr><td>Animacija točk (»slot machine«)</td><td>Liam</td></tr>
+  <tr><td>Razredne naloge: učitelj objavi isto nalogo za ves razred in vidi uspešnost po vprašanjih</td><td>Liam</td></tr>
+  <tr><td>Severna in Južna Amerika: stikalo celine, vsi načini, lestvice in napake ločeno po celinah</td><td>Jan</td></tr>
+  <tr><td>Analitika razreda za učitelja: šibke kategorije, najtežja vprašanja, aktivnost po tednih, dijaki, ki zaostajajo ali ne igrajo</td><td>Tine</td></tr>
+  <tr><td>Azija: četrta celina z vsemi načini (107 vprašanj, 50 oblik za točkovanje, 35 držav za Ugotovi državo)</td><td>Tine</td></tr>
+  <tr><td>Smoke test celotnega poteka API-ja (9 + 4 + 3 sklopi)</td><td>David, Jan, Tine</td></tr>
+  <tr><td>Dokumentacija: <code>docs/srednjesolci.md</code>, <code>docs/nadgradnja.md</code>, <code>spremembe.pdf</code></td><td>vsi</td></tr>
+</table>
+
+<h2>8. Vpliv nove ciljne skupine</h2>
+<p>Sprememba ciljne skupine z osnovnošolcev na srednješolce je vplivala na vsebino, motivacijo in vmesnik. Uporabnik zdaj pozna osnove in potrebuje relief, vode, regije in gospodarstvo; vadi, ker želi boljšo oceno ali uspeh na maturi; otročje nagrajevanje doživlja kot pokroviteljsko; primerja se z vrstniki; igra pa večinoma na lastnem telefonu, pogosto zvečer.</p>
+
+<h3>8.1 Motivacija</h3>
+<p>Izhajamo iz teorije samodeterminacije (Ryan in Deci), po kateri notranjo motivacijo podpirajo avtonomija, kompetentnost in povezanost. Pri mladostnikih je ključno, da zunanje nagrade ne izpodrinejo notranje motivacije (Deci, Koestner in Ryan), zato so točke in značke povratna informacija o napredku.</p>
+<table>
+  <tr><th>Potreba</th><th>Kako jo podpremo</th></tr>
+  <tr><td>Avtonomija</td><td>Izbira med desetimi načini in štirimi celinami, izbira težavnosti, igra brez obvezne prijave, izbira videza.</td></tr>
+  <tr><td>Kompetentnost</td><td>Pošteno točkovanje do oblike, izris cele oblike in zanimivost po odgovoru, pregled vseh odgovorov po igri, profil s šibkimi kategorijami, ponavljanje z razmikom (Cepeda in sod.), osebni rekord, maturitetni način kot dokaz pripravljenosti.</td></tr>
+  <tr><td>Povezanost</td><td>Razred s kodo in razredna lestvica, izziv prijatelju z enakimi vprašanji, tedenska lestvica, ki se vsak ponedeljek začne znova, razredne naloge.</td></tr>
+  <tr><td>Podpora učitelja</td><td>Razredne naloge in analitika razreda omogočijo formativno spremljanje (Black in Wiliam): učitelj vidi, katero snov ponoviti in komu pomagati, oznake pa vidi samo on.</td></tr>
+</table>
+<p>Zavestno smo opustili emojije, nazive, kot je »Raziskovalec«, pretirane pohvale in značke za vsako malenkost, ker za mladostnike delujejo otročje in lahko zmanjšajo notranjo motivacijo.</p>
+
+<h3>8.2 Uporabniška izkušnja (UI/UX)</h3>
+<table>
+  <tr><th>Odločitev</th><th>Utemeljitev</th></tr>
+  <tr><td>Kratek, neposreden ton brez emojijev</td><td>Srednješolci pričakujejo vmesnik, kot ga poznajo iz aplikacij za odrasle.</td></tr>
+  <tr><td>Temni način, privzeto po sistemu</td><td>Pogosta vadba zvečer na telefonu; izbira se zapomni, strani ne utripa.</td></tr>
+  <tr><td>Postavitev najprej za telefon</td><td>Nižje kartice, lestvica ne prekrije rezultata, povzetek pod zemljevidom, stikalo celin v eni vrstici, <code>100dvh</code>.</td></tr>
+  <tr><td>Več informacij na enem zaslonu</td><td>Profil in analitika pokažeta ključne številke, graf in kategorije v enem pogledu.</td></tr>
+  <tr><td>Kratke igre (10 vprašanj)</td><td>Ustrezajo kratkim odmorom in poti z avtobusom.</td></tr>
+  <tr><td>Dostopnost</td><td>Segmentni gumbi z <code>role="radio"</code>, viden fokus, opisni <code>aria-label</code>, <code>prefers-reduced-motion</code>, <code>lang="sl"</code>.</td></tr>
+</table>
+
+<h3>8.3 Preverjanje pri uporabnikih</h3>
+<p>V <code>docs/srednjesolci.md</code> je predlagan kratek uporabniški test s petimi dijaki (2.–4. letnik): iskanje načina brez navodil, iskanje šibkih kategorij v profilu, izziv med dvema telefonoma in vprašalnik o zanimivosti in občutku napredka. Test še ni izveden.</p>
+
+<h2>9. Preverjanje</h2>
+<p>Smoke test (<code>npm run test:smoke</code>) proti delujočemu API-ju preveri celoten potek. Vseh 16 sklopov uspe; backend in frontend sta brez napak v <code>tsc</code>, frontend tudi v <code>eslint</code> in <code>next build</code>.</p>
+<table class="long">
+  <thead><tr><th>Avtor</th><th>Sklopi</th></tr></thead>
+  <tr><td>David (9)</td><td>Točkovanje do reke in gorstva; igra glavnih mest in shranjen rezultat; tedenska lestvica in lastno mesto; ponavljanje napak; maturitetni način in zaščita igre; razred s kodo; izziv prijatelju; Ugotovi državo na lestvici; osebna statistika</td></tr>
+  <tr><td>Jan (4)</td><td>Točkovanje v Severni in Južni Ameriki; igre in lestvice po celinah; ponavljanje napak po celinah; Ugotovi državo in razredna naloga za Ameriko (preveri tudi Liamove razredne naloge)</td></tr>
+  <tr><td>Tine (3)</td><td>Analitika razreda za učitelja; točkovanje v Aziji; Azija: igre, lestvice, napake, Ugotovi državo in naloga</td></tr>
+</table>
+<p>Pregled odgovorov in animacija točk sta v odjemalcu, ki nima samodejnih testov, zato sta bila preverjena ročno v brskalniku na namizju in telefonu.</p>
+
+<h2>10. Omejitve in nadaljnje delo</h2>
+<ul>
+  <li>Vsa vprašanja igre se pošljejo ob začetku, zato je besedilo naslednjih vprašanj mogoče videti vnaprej.</li>
+  <li>Brez strežnika je na voljo samo Evropa; povodja (9 vprašanj) niso v nobenem načinu.</li>
+  <li>Afrike in Oceanije še ni; na pogledu Azije je Egipt prazen.</li>
+  <li>Učitelj ne more urediti ali izbrisati naloge, naloga nima roka; analitika ne zajema igre Ugotovi državo.</li>
+  <li>Uporabniški test z dijaki in preverjanje analitike pri učiteljih še nista izvedena.</li>
+</ul>
+<p>Ideje za naprej iz <code>spremembe.txt</code>: novi načini igre (dnevni izziv, dvoboj, neskončni način), ves svet (manjkata Afrika in Oceanija), naloge s slikami namesto besedila in rangi igralcev.</p>
+
+<h2>Viri</h2>
+<div class="refs">
+  <p>Black, P., in Wiliam, D. (1998). Assessment and classroom learning. <i>Assessment in Education: Principles, Policy &amp; Practice</i>, 5(1), 7–74.</p>
+  <p>Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., in Rohrer, D. (2006). Distributed practice in verbal recall tasks: a review and quantitative synthesis. <i>Psychological Bulletin</i>, 132(3), 354–380.</p>
+  <p>Deci, E. L., Koestner, R., in Ryan, R. M. (1999). A meta-analytic review of experiments examining the effects of extrinsic rewards on intrinsic motivation. <i>Psychological Bulletin</i>, 125(6), 627–668.</p>
+  <p>Natural Earth. Free vector and raster map data. https://www.naturalearthdata.com</p>
+  <p>Ryan, R. M., in Deci, E. L. (2000). Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. <i>American Psychologist</i>, 55(1), 68–78.</p>
+</div>
+
+</body>
+</html>
