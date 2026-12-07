@@ -50,6 +50,16 @@
   <li><b>Oblike za točkovanje:</b> skripto <code>build_feature_shapes.py</code> sem razširil s 112 oblikami (70 + 42). Vsako obliko obreže na okvir njene celine, ki ga določi po številki vprašanja.</li>
   <li><b>Posebni primeri:</b> reka svetega Lovrenca je v podatkih le kratka črta, zato se uporabi ustje iz morskega sloja; jezeri Maracaibo in Patos sta laguni, Galapaški in Falklandski otoki pa regije.</li>
 </ul>
+<div class="figs">
+  <figure>
+    <img src="slike/j_amerika_vprasanje.jpg" alt="Vprašanje v Južni Ameriki">
+    <figcaption>Pogled na Južno Ameriko z obrisi držav iz <code>americas.geo.json</code> med igro Reke in jezera.</figcaption>
+  </figure>
+  <figure>
+    <img src="slike/j_amerika.jpg" alt="Oblika reke Magdalene">
+    <figcaption>Točkovanje do oblike v Ameriki: po odgovoru se izriše cela struga reke Magdalene in razdalja do nje.</figcaption>
+  </figure>
+</div>
 <p class="why">Zakaj</p>
 <p>Brskalnik mora obrise naložiti ob vsakem obisku, zato je velikost pomembna, ~1 km pa je pod natančnostjo klika na pogledu celine. Algoritem Douglas-Peucker (Douglas in Peucker) ohrani obliko obale in izpusti le točke, ki je ne spremenijo. Napisan je iterativno, da dolgi obrisi ne prenapolnijo sklada.</p>
 
@@ -61,6 +71,20 @@
   <li><b>Zemljevid:</b> komponenta <code>EuropeMap</code> ima novo lastnost <code>view</code> in se ob menjavi celine animirano premakne. Barve so zbrane v eni strukturi, ameriške pa razporejene tako, da sosednje države niso enake.</li>
   <li><b>Ločeni rezultati:</b> lestvica, profil (gumb za ponavljanje po celinah), naloge in izzivi prikazujejo celino.</li>
 </ul>
+<figure>
+  <img src="slike/j_celine.jpg" alt="Stikalo celine">
+  <figcaption>Stikalo celine nad težavnostjo z izbrano Severno Ameriko; opisi načinov se prilagodijo celini (npr. »Prestolnice Severne in Srednje Amerike«).</figcaption>
+</figure>
+<div class="figs">
+  <figure>
+    <img src="slike/j_lestvica_celina.jpg" alt="Lestvica za Severno Ameriko">
+    <figcaption>Ločena lestvica za Severno Ameriko (»Lestvica · Severna Amerika«); zemljevid je premaknjen na izbrano celino.</figcaption>
+  </figure>
+  <figure>
+    <img src="slike/j_profil.jpg" alt="Ponavljanje po celinah v profilu">
+    <figcaption>Profil: napake za ponavljanje so ločene po celinah, vsaka ima svoj gumb.</figcaption>
+  </figure>
+</div>
 <p class="why">Zakaj</p>
 <p>Rekord v Evropi ne sme pomeniti rekorda v Ameriki, sicer primerjava na lestvici ni poštena. Ponavljanje napak se igra za izbrano celino, ker zemljevid prikazuje eno celino naenkrat.</p>
 

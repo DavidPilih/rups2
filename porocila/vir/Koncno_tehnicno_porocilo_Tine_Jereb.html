@@ -39,6 +39,20 @@
   <li><b>Štejejo</b> vse dokončane igre na zemljevidu (proste, naloge, izzivi, ponavljanje); igre lastnika in nedokončane igre ne štejejo.</li>
   <li><b>Vmesnik</b> (<code>ClassAnalytics.tsx</code>): gumb »Analitika« pri razredu v profilu, tabele se na telefonu pomikajo vodoravno, barve so žetoni, zato deluje tudi temni način.</li>
 </ul>
+<div class="figs">
+  <figure>
+    <img src="slike/t_analitika.jpg" alt="Analitika razreda: povzetek in kategorije">
+    <figcaption>Povzetek, aktivnost v zadnjih 8 tednih in kategorije razreda od najslabše.</figcaption>
+  </figure>
+  <figure>
+    <img src="slike/t_analitika_vprasanja.jpg" alt="Najtežja vprašanja">
+    <figcaption>Najtežja vprašanja (vsaj 3 odgovori) z mediano razdalje.</figcaption>
+  </figure>
+  <figure>
+    <img src="slike/t_analitika_dijaki.jpg" alt="Dijaki z oznakama">
+    <figcaption>Dijaki z najšibkejšo kategorijo in oznakama »Neaktiven« in »Pod povprečjem«.</figcaption>
+  </figure>
+</div>
 <p class="why">Zakaj</p>
 <p>Mediana razdalje je boljša od povprečja, ker en klik na drugi celini ne pokvari vrednosti. Najmanj trije odgovori na vprašanje preprečijo, da bi eno vprašanje z enim zgrešenim klikom pristalo na vrhu z 0 %. Oznaki sta namenjeni podpori in ne nadzoru: učitelj vidi, komu pomagati in katero snov ponoviti, kar je bistvo formativnega spremljanja (Black in Wiliam). Povratna informacija je koristna, ko pove, kje je razlika do cilja (Hattie in Timperley), zato analitika kaže kategorije in vprašanja, ne le skupnih točk.</p>
 
@@ -58,6 +72,26 @@
   <li><b>Oblike:</b> okvir Azije sega od Rdečega morja do Kamčatke. Jangce je v podatkih pod dvema imenoma, Kaspijsko jezero je morski poligon, Aralsko jezero pa sta danes dve jezeri.</li>
   <li><b>Vmesnik:</b> pogled zemljevida na Azijo, barve azijskih držav, ki se ne ujemajo s sosedami (tudi z Rusijo in Turčijo), in kratka imena celin na telefonu, da štiri celine ostanejo v eni vrstici.</li>
 </ul>
+<div class="figs">
+  <figure>
+    <img src="slike/t_azija_izbira.jpg" alt="Izbira Azije">
+    <figcaption>Izbira Azije z opisom meje celine (»Rusija in Turčija sta pri Evropi«) in opisi načinov za Azijo.</figcaption>
+  </figure>
+  <figure class="phone">
+    <img src="slike/t_telefon.jpg" alt="Kratka imena celin na telefonu">
+    <figcaption>Telefon: kratka imena celin (S. Amerika, J. Amerika) v eni vrstici.</figcaption>
+  </figure>
+</div>
+<div class="figs">
+  <figure>
+    <img src="slike/t_azija_vprasanje.jpg" alt="Pogled na Azijo">
+    <figcaption>Pogled zemljevida na Azijo z obrisi iz <code>asia.geo.json</code> in barvami, ki se ne ujemajo s sosedami.</figcaption>
+  </figure>
+  <figure>
+    <img src="slike/t_azija.jpg" alt="Oblika Aralskega jezera">
+    <figcaption>Točkovanje do oblike v Aziji: Aralsko jezero, ki je danes dve jezeri, se izriše kot celota.</figcaption>
+  </figure>
+</div>
 <p class="why">Zakaj</p>
 <p>Rusija in Turčija sta v evropskih podatkih v celoti, zato ostaneta pri Evropi; vprašanja o Sibiriji (Ob, Jenisej, Bajkalsko jezero, Kamčatka) so vključena, ker se točkujejo do oblike ali točke, ne do države. Regije sledijo gimnazijskemu učnemu načrtu: energetski viri, gospodarski vzpon Kitajske in Indije, okoljska tveganja in politično sporna območja. Bralnik zaslona tudi na telefonu prebere polno ime celine (<code>aria-label</code>).</p>
 

@@ -33,6 +33,20 @@
   <li><b>Legenda</b> loči »Tvoj klik« in »Pravilna lokacija«, povezava »Rezultat in odgovori« pa skoči na povzetek.</li>
   <li><b>Pomikanje:</b> v pregledu je vklopljen <code>cooperativeGestures</code>, da pomikanje po strani ne premika zemljevida.</li>
 </ul>
+<figure>
+  <img src="slike/l_pregled.jpg" alt="Pregled vseh odgovorov na zemljevidu">
+  <figcaption>Pregled po koncu igre: oštevilčeni kliki (modro) in pravilne lokacije (zeleno), povezani s črto; pogled se z <code>fitBounds</code> prilagodi vsem odgovorom.</figcaption>
+</figure>
+<div class="figs">
+  <figure>
+    <img src="slike/l_posamezen.jpg" alt="Posamezen odgovor na zemljevidu">
+    <figcaption>»Pokaži na zemljevidu« pri 4. vprašanju (Skopje): samo ta odgovor, legenda in gumb »Prikaži vse odgovore«.</figcaption>
+  </figure>
+  <figure>
+    <img src="slike/l_povzetek.jpg" alt="Povzetek pod zemljevidom">
+    <figcaption>Povzetek pod zemljevidom: rezultat, značke in kartica za vsak odgovor z gumbom »Pokaži na zemljevidu«.</figcaption>
+  </figure>
+</div>
 <p class="why">Zakaj</p>
 <p>Med igro vidi dijak le en odgovor naenkrat. Pregled pokaže vzorec napak, na primer da so vsi zgrešeni kliki pomaknjeni proti vzhodu. Povratna informacija je najbolj učinkovita, ko pove, kje je razlika med doseženim in ciljnim znanjem (Hattie in Timperley). Pregled je izrisan iz podatkov, ki jih je odjemalec že dobil med igro, zato ne potrebuje novega klica strežnika.</p>
 
@@ -44,6 +58,10 @@
   <li><b>Bralniki zaslona</b> preberejo celotno število; animirane števke so skrite z <code>aria-hidden</code>.</li>
   <li><b>Zmanjšano gibanje:</b> pri nastavitvi <code>prefers-reduced-motion</code> animacije ni.</li>
 </ul>
+<figure class="small">
+  <img src="slike/l_tocke_60.jpg" alt="Animacija točk">
+  <figcaption>Animacija točk, zajeta med vrtenjem: spremenjene števke zdrsnejo ven, nove pridejo od zgoraj; spodaj so pridobljene točke (+944).</figcaption>
+</figure>
 <p class="why">Zakaj</p>
 <p>Spremembo točk dijak opazi brez branja številke. Igrifikacija ima po metaanalizi Sailerja in Homnerjeve majhne pozitivne učinke na učenje, zato je animacija kratka in kaže le spremembo, ne nagrade. Animacija ne sme biti edini vir informacije, zato je število vedno izpisano (MDN).</p>
 
@@ -57,6 +75,20 @@
   <li><b>Rezultati za učitelja:</b> število oddaj in za vsako vprašanje, koliko dijakov je odgovorilo pravilno, delno ali napačno, od najslabšega vprašanja naprej.</li>
   <li><b>API:</b> <code>GET</code> in <code>POST /api/classes/:id/assignments</code>, <code>GET …/:assignmentId/results</code>, reševanje prek <code>POST /api/quiz/games</code> z <code>assignmentId</code>.</li>
 </ul>
+<div class="figs">
+  <figure>
+    <img src="slike/l_naloge.jpg" alt="Objava naloge">
+    <figcaption>Učitelj: seznam nalog razreda in obrazec za objavo (naslov, celina, število vprašanj, teme).</figcaption>
+  </figure>
+  <figure>
+    <img src="slike/l_rezultati.jpg" alt="Rezultati naloge">
+    <figcaption>Rezultati naloge »Reke in jezera Evrope«: 5 oddaj, za vsako vprašanje pravilni, delni in napačni odgovori.</figcaption>
+  </figure>
+  <figure>
+    <img src="slike/l_naloga_dijak.jpg" alt="Naloge za dijaka">
+    <figcaption>Dijak: oddana naloga ima oznako »Oddano«, nova naloga gumb »Reši nalogo«.</figcaption>
+  </figure>
+</div>
 <p class="why">Zakaj</p>
 <p>Enaka vprašanja za ves razred omogočijo pošteno primerjavo, učitelj pa iz preglednice takoj vidi, katero snov mora ponoviti. To je formativno spremljanje: učitelj prilagodi pouk glede na dejansko znanje razreda (Black in Wiliam). Seznam vprašanj se določi ob objavi, zato naknadne spremembe vprašanj ne spremenijo že objavljene naloge.</p>
 
